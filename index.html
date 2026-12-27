@@ -5,6 +5,76 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Neon Physics Arena: Abyssal One-Eyed Edition</title>
     <style>html, body { background: #030408; color: #ffffff; margin: 0; }</style>
+    <style id="npaLand31">/* [R8Q-401q] che do BUOC MANH NGANG khi dien thoai khoa xoay:
+   body duoc quay 90 do va do bang kich thuoc lop logic; moi rule dung vw/vh duoc
+   doi chieu sang bien do JS cap nhat (innerHeight/innerWidth that). */
+html.npa-land31{--npa-lw31:100vh;--npa-lh31:100vw}
+html.npa-land31 body{position:fixed!important;top:0!important;left:0!important;right:auto!important;bottom:auto!important;margin:0!important;
+  width:var(--npa-lw31)!important;height:var(--npa-lh31)!important;overflow:hidden!important;
+  transform:rotate(90deg) translateY(-100%);transform-origin:left top}
+html.npa-land31 #rotateOverlay{display:none!important}
+html.npa-land31 #gameCanvas{width:var(--npa-lw31)!important;height:var(--npa-lh31)!important}
+html.npa-land31 #arenaMainSection{width:var(--npa-lw31)!important;height:var(--npa-lh31)!important;min-height:0!important;max-width:none!important}
+html.npa-land31 #btnBattleMain{font-size:clamp(17px, calc(0.023 * var(--npa-lw31)), 21px)!important}
+html.npa-land31 .codex-preview-canvas{width:min(calc(0.46 * var(--npa-lw31)), 210px)!important;height:min(calc(0.46 * var(--npa-lw31)), 210px)!important}
+html.npa-land31 .codex-lore{max-height:calc(0.3 * var(--npa-lh31))!important}
+html.npa-land31 .equip-slot{width:clamp(50px,calc(0.09 * var(--npa-lw31)),74px)!important}
+html.npa-land31 #eqInfoOverlay .eq-detail{max-height:calc(0.9 * var(--npa-lh31))!important}
+html.npa-land31 #forgeModal .forge-shell{max-height:calc(calc(1 * var(--npa-lh31)) - 28px)!important;padding:clamp(11px,calc(0.015 * var(--npa-lw31)),20px)!important}
+html.npa-land31 #forgeModal #forgeTitle{font-size:clamp(17px,calc(0.02 * var(--npa-lw31)),23px)!important}
+html.npa-land31 #forgeModal .forge-levelup-toast{font-size:clamp(20px,calc(0.03 * var(--npa-lw31)),36px)!important}
+html.npa-land31 #forgeModal .forge-inventory-list{max-height:min(calc(0.48 * var(--npa-lh31)),570px)!important}
+html.npa-land31 #equipmentDialog .equip-panel{max-height:calc(0.9 * var(--npa-lh31))!important}
+html.npa-land31 .h-\[clamp\(120px\2c 44vh\2c 290px\)\]{height:clamp(120px,calc(0.44 * var(--npa-lh31)),290px)!important}
+html.npa-land31 .max-h-\[38vh\]{max-height:calc(0.38 * var(--npa-lh31))!important}
+html.npa-land31 .max-h-\[40vh\]{max-height:calc(0.4 * var(--npa-lh31))!important}
+html.npa-land31 .max-h-\[52vh\]{max-height:calc(0.52 * var(--npa-lh31))!important}
+html.npa-land31 .max-h-\[55vh\]{max-height:calc(0.55 * var(--npa-lh31))!important}
+html.npa-land31 .max-h-\[58vh\]{max-height:calc(0.58 * var(--npa-lh31))!important}
+html.npa-land31 .max-h-\[60vh\]{max-height:calc(0.6 * var(--npa-lh31))!important}
+html.npa-land31 .max-h-\[62vh\]{max-height:calc(0.62 * var(--npa-lh31))!important}
+html.npa-land31 .max-h-\[85vh\]{max-height:calc(0.85 * var(--npa-lh31))!important}
+html.npa-land31 .max-h-\[88vh\]{max-height:calc(0.88 * var(--npa-lh31))!important}
+html.npa-land31 .max-h-\[90vh\]{max-height:calc(0.9 * var(--npa-lh31))!important}
+html.npa-land31 .max-h-\[92vh\]{max-height:calc(0.92 * var(--npa-lh31))!important}
+html.npa-land31 .max-h-\[94vh\]{max-height:calc(0.94 * var(--npa-lh31))!important}
+html.npa-land31 .max-h-\[calc\(100vh-96px\)\]{max-height:calc(calc(1 * var(--npa-lh31)) - 96px)!important}
+html.npa-land31 .max-h-\[min\(94vh\2c 94dvh\)\]{max-height:min(calc(0.94 * var(--npa-lh31)),calc(0.94 * var(--npa-lh31)))!important}
+html.npa-land31 .min-h-screen{min-height:calc(1 * var(--npa-lh31))!important}
+html.npa-land31 .w-\[clamp\(120px\2c 44vh\2c 290px\)\]{width:clamp(120px,calc(0.44 * var(--npa-lh31)),290px)!important}
+html.npa-land31 .w-\[min\(92vw\2c 26rem\)\]{width:min(calc(0.92 * var(--npa-lw31)),26rem)!important}
+html.npa-land31 .max-w-\[28vw\]{max-width:calc(0.28 * var(--npa-lw31))!important}
+html.npa-land31 .max-w-\[92vw\]{max-width:calc(0.92 * var(--npa-lw31))!important}
+html.npa-land31 .max-w-\[min\(94vw\2c 420px\)\]{max-width:min(calc(0.94 * var(--npa-lw31)),420px)!important}
+html.npa-land31 #uiVsIntro{gap:clamp(8px, calc(0.02 * var(--npa-lw31)), 26px)!important}
+html.npa-land31 #uiVsIntro .ui-vs-card{min-width:clamp(96px, calc(0.22 * var(--npa-lw31)), 190px)!important}
+html.npa-land31 #uiVsIntro .ui-vs-name{font-size:clamp(11px, calc(0.016 * var(--npa-lw31)), 15px)!important}
+html.npa-land31 #uiVsIntro .ui-vs-orb{width:clamp(38px, calc(0.07 * var(--npa-lw31)), 58px)!important;height:clamp(38px, calc(0.07 * var(--npa-lw31)), 58px)!important}
+html.npa-land31 #uiVsIntro .ui-vs-mid{font-size:clamp(34px, calc(0.08 * var(--npa-lw31)), 74px)!important}
+html.npa-land31 #mpVersusShowcase .mvs-stage{width:min(calc(0.96 * var(--npa-lw31)), 1040px)!important;gap:clamp(10px, calc(0.024 * var(--npa-lw31)), 34px)!important;padding:clamp(10px, calc(0.02 * var(--npa-lh31)), 22px)!important}
+html.npa-land31 #mpVersusShowcase .mvs-card{width:clamp(140px, calc(0.21 * var(--npa-lw31)), 232px)!important}
+html.npa-land31 #mpVersusShowcase .mvs-ball{font-size:clamp(11px, calc(0.015 * var(--npa-lw31)), 15px)!important}
+html.npa-land31 #mpVersusShowcase .mvs-owner{font-size:clamp(9px, calc(0.0115 * var(--npa-lw31)), 12px)!important}
+html.npa-land31 #mpVersusShowcase .mvs-vs{font-size:clamp(30px, calc(0.062 * var(--npa-lw31)), 74px)!important}
+html.npa-land31 #mpVersusShowcase .mvs-timer{bottom:clamp(10px, calc(0.03 * var(--npa-lh31)), 30px)!important}
+html.npa-land31 #bmMarketPanel{width:min(1480px,calc(0.96 * var(--npa-lw31)))!important;max-height:min(calc(0.94 * var(--npa-lh31)),calc(0.94 * var(--npa-lh31)))!important}
+html.npa-land31 .auc394-picks{max-height:calc(0.46 * var(--npa-lh31))!important}
+html.npa-land31 #bmEquipmentSection{max-height:calc(0.62 * var(--npa-lh31))!important}
+html.npa-land31 #bmShopSection{max-height:calc(0.62 * var(--npa-lh31))!important}
+html.npa-land31 .bm-reward-shell{max-height:calc(0.94 * var(--npa-lh31))!important}
+html.npa-land31 .bm-reward-heading{font:900 clamp(16px,calc(0.025 * var(--npa-lw31)),25px) Orbitron,ui-sans-serif,system-ui,sans-serif!important}
+html.npa-land31 .bm-history-panel{width:min(620px,calc(0.96 * var(--npa-lw31)))!important;max-height:calc(0.82 * var(--npa-lh31))!important}
+html.npa-land31 .p265-campaign-name{font-size:clamp(15px,calc(0.02 * var(--npa-lw31)),20px)!important}
+html.npa-land31 .p265-preview-title{font-size:clamp(17px,calc(0.03 * var(--npa-lw31)),25px)!important}
+html.npa-land31 .p265-jester-hero-art{height:clamp(142px,calc(0.29 * var(--npa-lw31)),236px)!important}
+html.npa-land31 #equipmentPanelModal .eqp-shell{width:min(calc(0.94 * var(--npa-lw31)),1152px)!important;height:min(calc(0.88 * var(--npa-lh31)),780px)!important;max-height:min(calc(0.94 * var(--npa-lh31)),920px)!important}
+html.npa-land31 #equipmentPanelModal.eqp-view-ball .eqp-shell{height:min(calc(0.68 * var(--npa-lh31)),620px)!important}
+html.npa-land31 #equipmentPanelModal.eqp-view-ball .eqp-shell{width:min(1440px,calc(calc(1 * var(--npa-lw31)) - 32px))!important;max-width:calc(calc(1 * var(--npa-lw31)) - 32px)!important;height:min(calc(0.88 * var(--npa-lh31)),780px)!important;max-height:calc(0.94 * var(--npa-lh31))!important}
+html.npa-land31 #eqPanelBallCore.eqp-ball-core{width:clamp(132px,calc(0.28 * var(--npa-lh31)),244px)!important;height:clamp(132px,calc(0.28 * var(--npa-lh31)),244px)!important}
+html.npa-land31 #equipmentPanelModal.eqp-view-ball .eqp-shell{width:min(1600px,calc(calc(1 * var(--npa-lw31)) - 32px))!important;max-width:calc(calc(1 * var(--npa-lw31)) - 32px)!important;height:min(calc(0.94 * var(--npa-lh31)),900px)!important;max-height:calc(0.96 * var(--npa-lh31))!important}
+html.npa-land31 #eqPanelBallCore.eqp-ball-core{width:clamp(165px,calc(0.213 * var(--npa-lw31)),230px)!important;height:clamp(165px,calc(0.213 * var(--npa-lw31)),230px)!important}
+</style>
+
     <style id="purgRunFx">/* 🔥 [R8Q-112] hiệu ứng luồng Luyện Ngục */
 @keyframes purgNodeIn{from{opacity:0;transform:translateY(9px) scale(.92)}to{opacity:1;transform:none}}@keyframes purgPaperIn{from{opacity:0;transform:translateY(14px) rotate(-.6deg)}to{opacity:1;transform:none}}@keyframes purgZoomIn{from{transform:scale(1)}to{transform:scale(2.15) translate(6%,10%)}}@keyframes purgCardIn{from{opacity:0;transform:translateY(18px) rotateY(28deg)}to{opacity:1;transform:none}}@keyframes purgPulse{0%,100%{opacity:.55}50%{opacity:1}}.purg-node{animation:purgNodeIn .42s ease-out both}.purg-paper{animation:purgPaperIn .5s ease-out both}.purg-reward-card{animation:purgCardIn .6s cubic-bezier(.2,.9,.3,1) both}.purg-zooming{animation:purgZoomIn 1.5s cubic-bezier(.45,0,.7,0) forwards;transform-origin:9% 22%}.purg-pulse{animation:purgPulse 1.6s ease-in-out infinite}@keyframes purgCardUp{0%{transform:scale(1)}35%{transform:scale(1.12) rotate(-1.5deg);box-shadow:0 0 26px rgba(251,191,36,.55)}100%{transform:scale(1)}}.purg-card-up{animation:purgCardUp .7s ease-in-out both}/* [R8Q-142] nút VÀO nằm ngay trên từng thẻ bậc: sáng lên khi rê, lún nhẹ khi bấm */.purg-tier-cell{transition:box-shadow .18s ease,border-color .18s ease}.purg-tier-cell:hover{box-shadow:inset 0 0 0 1px rgba(249,115,22,.35)}.purg-card-enter{transition:filter .15s ease,transform .12s ease,box-shadow .15s ease}.purg-card-enter:not([disabled]):hover{filter:brightness(1.25);transform:translateY(-1px);box-shadow:0 0 18px rgba(249,115,22,.45)}.purg-card-enter:not([disabled]):active{transform:translateY(0) scale(.97)}.purg-tier-btn:not([disabled]):hover{filter:brightness(1.08)}
     .purg-rw-row{flex-wrap:nowrap}.purg-rw-row>.purg-rw-card{flex:1 1 0;min-width:0}.purg-rw-card{min-width:0}.purg-rw-card>div{margin-top:3px !important}.purg-rw-art{line-height:0}.purg-rw-art svg{height:80px !important;width:auto !important;max-width:100%}.purg-rw-stats>div{margin-top:2px !important}.purg-rw-stats>div+div{margin-top:3px !important;border-top:1px dashed rgba(148,163,184,.28);padding-top:3px}.purg-rw-pick{letter-spacing:.3px}/* ⚔️ [R8Q-155] khung thẻ thưởng kiểu thẻ mẫu: thép khắc + huy hiệu khiên + vòm đá + ô số thép */
@@ -2305,8 +2375,9 @@ body.perf-min .ui-radar-ripple{ display: none !important; }
     </div>
 
     <!-- PRIVATE ROOM MODAL (INVITE FRIEND / JOIN BY CODE) -->
+    <!-- PRIVATE ROOM MODAL (R8Q-401p2: panel moi = trai BẠN BÈ+nút mời / phải PHE MÌNH+KẺ ĐỊCH) -->
     <div id="privateRoomModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
-        <div class="w-full max-w-sm max-h-[min(94vh,94dvh)] overflow-y-auto bg-slate-950 border-2 border-sky-500/50 rounded-3xl p-5 space-y-3 text-center">
+        <div class="w-full max-w-2xl max-h-[min(94vh,94dvh)] overflow-y-auto bg-slate-950 border-2 border-sky-500/50 rounded-3xl p-5 space-y-3 text-center">
             <h3 id="privRoomTitle" data-i18n="privateRoomTitle" class="text-sm font-black text-sky-300">🔒 PHÒNG ĐẤU RIÊNG</h3>
             <div class="bg-slate-900 border border-slate-700 rounded-2xl p-3 space-y-1">
                 <div data-i18n="roomCodeLabel" class="text-[10px] font-bold text-slate-400 uppercase">MÃ PHÒNG</div>
@@ -2315,18 +2386,31 @@ body.perf-min .ui-radar-ripple{ display: none !important; }
                     <button id="btnCopyRoomCode" type="button" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-cyan-300 cursor-pointer">📋</button>
                 </div>
             </div>
-            <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-3 text-left space-y-2">
-                <div data-i18n="roomPlayersLabel" class="text-[10px] font-black text-slate-400 uppercase">NGƯỜI TRONG PHÒNG</div>
-                <div id="privRoomPlayersList" class="space-y-1.5 text-xs"></div>
-            </div>
-            <div id="privInvitePanel" class="hidden bg-slate-900/70 border border-sky-500/40 rounded-2xl p-3 text-left space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-[10px] font-black text-sky-300 uppercase" data-i18n="invitePanelTitle">📨 MỜI BẠN BÈ</span>
-                    <span id="privInviteHint" class="text-[9px] font-bold text-slate-500"></span>
+            <div id="privInviteGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+                <!-- CỘT TRÁI: bạn bè hiện có + nút mời (mời là bạn sang PHE ĐỊCH) -->
+                <div class="bg-slate-900/70 border border-sky-500/40 rounded-2xl p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span data-i18n="invPanelFriends" class="text-[10px] font-black text-sky-300 uppercase">📨 BẠN BÈ — MỜI SANG PHE ĐỊCH</span>
+                        <span id="privInviteHint" class="text-[9px] font-bold text-slate-500"></span>
+                    </div>
+                    <div id="privInviteList" class="space-y-1.5 max-h-[34vh] overflow-y-auto"></div>
+                    <div id="privInviteEmpty" class="hidden text-[10px] text-slate-400 text-center py-1" data-i18n="inviteNoFriends">Chưa có bạn bè nào đang online.</div>
+                    <div id="privInviteLockNote" class="hidden text-[10px] font-bold text-amber-300 text-center leading-snug" data-i18n="invHostOnly">Chỉ chủ phòng mới mời được bạn</div>
                 </div>
-                <div id="privInviteList" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
-                <div id="privInviteEmpty" class="hidden text-[10px] text-slate-400 text-center py-1" data-i18n="inviteNoFriends">Chưa có bạn bè nào đang online.</div>
+                <!-- CỘT PHẢI: 2 bảng — phe mình / kẻ địch -->
+                <div class="space-y-2">
+                    <div class="bg-slate-900/70 border border-purple-500/40 rounded-2xl p-3 space-y-1.5">
+                        <div data-i18n="invTeamSelf" class="text-[10px] font-black text-purple-300 uppercase">🛡️ PHE MÌNH</div>
+                        <div id="privTeamSelfList" class="space-y-1.5 text-xs"></div>
+                    </div>
+                    <div class="bg-slate-900/70 border border-rose-500/40 rounded-2xl p-3 space-y-1.5">
+                        <div data-i18n="invTeamEnemy" class="text-[10px] font-black text-rose-300 uppercase">🔴 KẺ ĐỊCH</div>
+                        <div id="privTeamEnemyList" class="space-y-1.5 text-xs"></div>
+                    </div>
+                </div>
             </div>
+            <div id="privRoomPlayersList" class="hidden"></div>
+            <div id="privInvitePanel" class="hidden"></div>
             <p id="privRoomStatusText" class="text-[11px] font-bold text-amber-300"></p>
             <div class="flex gap-2 pt-1">
                 <button id="btnLeavePrivateRoom" type="button" data-i18n="leaveRoomBtn" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 cursor-pointer">Thoát Phòng</button>
@@ -3410,7 +3494,10 @@ body.perf-min .ui-radar-ripple{ display: none !important; }
             </div>
             <div id="accSavedListWrap" class="hidden space-y-1.5">
                 <div data-i18n="accQuickSwitchLbl" class="text-[10px] font-black text-slate-400 uppercase">⚡ Đăng nhập nhanh</div>
-                <div id="accSavedList" class="space-y-1.5 max-h-28 overflow-y-auto"></div>
+                <div id="accSavedCount" class="text-[10px] font-black text-cyan-300"></div>
+                <!-- 🔒 [R8Q-401p] bo max-h-28 (chi lo ~2 tai khoan) → hien DU danh sach -->
+                <div id="accSavedList" class="space-y-1.5 max-h-[min(46vh,22rem)] overflow-y-auto pr-0.5"></div>
+                <div id="accNeverDelHint" data-i18n="accNeverDelHint" class="hidden text-[9px] font-bold text-slate-500 leading-snug">🔒 Máy này giữ hết tài khoản — chỉ mất khi bạn bấm 🗑</div>
             </div>
             <div class="grid grid-cols-2 gap-1.5 bg-slate-900/80 p-1 rounded-xl border border-slate-800">
                 <button id="tabAccLogin" type="button" data-i18n="accTabLogin" class="py-1.5 rounded-lg text-xs font-black cursor-pointer transition bg-cyan-500 text-slate-950">Đăng Nhập</button>
@@ -3698,7 +3785,7 @@ body.perf-min .ui-radar-ripple{ display: none !important; }
                 </div>
                 <div class="flex gap-2">
                     <button id="btnOpenAccountAuth" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-500 hover:from-cyan-400 hover:to-sky-400 text-slate-950 font-black cursor-pointer transition truncate">🔑 Đăng Nhập / Tạo Tài Khoản</button>
-                    <button id="btnSyncNow" type="button" data-i18n="syncNowBtn" class="hidden px-3 py-2.5 rounded-xl bg-emerald-600/30 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-400/50 text-emerald-200 font-black cursor-pointer transition shrink-0">🔄 Đồng bộ</button>
+                    <!-- [R8Q-401q] nut "Đồng bộ" ĐÃ GỠ: máy tự đồng bộ, không còn gì để bấm -->
                 </div>
                 <div id="cloudAutoStatusLine" class="flex items-center justify-between bg-slate-950/80 border border-slate-800 rounded-lg px-2.5 py-1.5 text-[10px] text-emerald-300 font-bold">
                     <span id="cloudAutoStatusText">⚪ Chế độ Khách — Đăng nhập để tự động lưu lên máy chủ</span>
@@ -6975,6 +7062,8 @@ window.mgTextOnly = window.mgTextOnly || function (e) { return e.children.length
             try { return window.innerHeight > window.innerWidth * 1.02; } catch (e) { return false; }
         }
         async function tryLockLandscape() {
+            // [R8Q-401q] di qua bo ep xoay: lock that -> fullscreen -> quay CSS (iOS/khoa xoay)
+            try { if (window.__npaLand31 && window.__npaLand31.force) return await window.__npaLand31.force('gate-button'); } catch (e) { }
             try {
                 if (screen.orientation && screen.orientation.lock) {
                     try { await screen.orientation.lock('landscape'); updateOrientationGate(); return true; } catch (e) {}
@@ -6999,7 +7088,8 @@ window.mgTextOnly = window.mgTextOnly || function (e) { return e.children.length
         function updateOrientationGate() {
             const ov = document.getElementById('rotateOverlay');
             if (!ov) return;
-            const portrait = isPortraitGateActive();
+            const _rot31g = !!(window.__npaLand31 && window.__npaLand31.isRotated());   // [R8Q-401q] dang tu quay CSS
+            const portrait = isPortraitGateActive() && !_rot31g;
             ov.classList.toggle('hidden', !portrait);
             document.body.style.overflow = portrait ? 'hidden' : '';
             // [MOBILE-FS] phone already in landscape -> get rid of the browser chrome
@@ -7038,9 +7128,8 @@ window.mgTextOnly = window.mgTextOnly || function (e) { return e.children.length
                 }
                 // lock the orientation once we own the screen (Android; iOS ignores it)
                 try {
-                    if (screen.orientation && screen.orientation.lock) {
-                        await screen.orientation.lock('landscape').catch(() => {});
-                    }
+                    // [R8Q-401q] thu het: lock chuan + cac bien the primary/secondary + API cu
+                    try { if (window.__npaLand31 && window.__npaLand31.lockNative) await window.__npaLand31.lockNative(); } catch (e) { }
                 } catch (e) {}
                 return true;
             } catch (e) { return false; }
@@ -7075,6 +7164,196 @@ window.mgTextOnly = window.mgTextOnly || function (e) { return e.children.length
         document.addEventListener('webkitfullscreenchange', _fsChangeHandler);
         window.addEventListener('orientationchange', () => { setTimeout(() => { try { armAutoFullscreen(); } catch (e) {} }, 260); });
         setTimeout(() => { try { armAutoFullscreen(); } catch (e) {} }, 400);
+
+        // ==================================================================================
+        // [R8Q-401q] ÉP MÀN NGANG — giông cac game màn ngang thât: máy tự xoay, KHÔNG cần
+        //   người chơi bật xoay tự động.
+        //     1) screen.orientation.lock(...) + cac API cu (webkit/moz) — Android vẫn cho
+        //        phep khi nguoi dung da tat xoay tự động, nhưng phải ở chế độ toàn màn hình.
+        //     2) Nếu vẫn không được (iOS Safari không có lock, máy khóa xoay) -> TỰ QUAY
+        //        toan bo bo cuc bang CSS 90 do, kem SHIM toa do (pointer/touch event va
+        //        getBoundingClientRect) de cham/nhan ke o dung chieu ngang.
+        //     3) Tu tat khi may xoay that hoac lock thanh cong. May tinh: khong lam gi.
+        // ==================================================================================
+        (function npaForceLandscape31() {
+            const CLS31 = 'npa-land31';
+            let rot31 = false;
+            const st31 = { native: 0, legacy: 0, css: 0, off: 0, tries: 0 };
+
+            function vw31() {
+                let w = 0, h = 0;
+                try {
+                    if (window.visualViewport && window.visualViewport.width > 0) { w = window.visualViewport.width; h = window.visualViewport.height; }
+                } catch (e) { }
+                if (!(w > 0)) w = window.innerWidth || 0;
+                if (!(h > 0)) h = window.innerHeight || 0;
+                return { w: Math.round(w || 980), h: Math.round(h || 540) };
+            }
+            function phoneLike31() {
+                // [R8Q-401q2] 'ontouchstart' in window co mat o ca laptop cam ung (va jsdom),
+                //   nen phai kiem them kich thuoc man: chi dien thoai / may tieu phang moi xay man.
+                try { if (typeof isTouchDevice === 'function' && !isTouchDevice()) return false; } catch (e) { return false; }
+                // [R8Q-401q3] 'ontouchstart' co mat o ca laptop cam ung ⇒ phai la ngon tay that:
+                let coarse = true;   // [R8Q-401q5] matchMedia thieu (WebView co) => fail-soft ve dang kiem kich thuoc
+                try { if (window.matchMedia) coarse = !!window.matchMedia('(pointer: coarse)').matches; } catch (e) { coarse = true; }
+                if (!coarse) return false;   // [R8Q-401q5 S1-failsoft]
+                const v = vw31();
+                if (!(Math.min(v.w, v.h) <= 900)) return false;
+                let sw = 0, sh = 0;
+                try { sw = screen.width || 0; sh = screen.height || 0; } catch (e) { }
+                if (sw > 0 && sh > 0 && Math.min(sw, sh) > 1100) return false;      // man hinh may tinh
+                return true;
+            }
+            function portrait31() {
+                try { if (typeof isPortraitGateActive === 'function') return !!isPortraitGateActive(); } catch (e) { }
+                const v = vw31(); return v.h > v.w * 1.02;
+            }
+            function mapPoint31(x, y) {
+                if (!rot31) return { x: x, y: y };
+                const v = vw31();
+                return { x: Math.round(y), y: Math.round(v.w - (typeof x === 'number' ? x : 0)) };
+            }
+            function mapRect31(r) {
+                if (!rot31 || !r) return r;
+                const v = vw31(), l = r.left, t = r.top, rr = r.right, b = r.bottom;
+                return { x: t, y: v.w - rr, left: t, top: v.w - rr, right: b, bottom: v.w - l, width: (b - t), height: (rr - l) };
+            }
+            function paint31() {
+                const v = vw31();
+                try { document.documentElement.style.setProperty('--npa-lw31', v.h + 'px'); } catch (e) { }
+                try { document.documentElement.style.setProperty('--npa-lh31', v.w + 'px'); } catch (e) { }
+            }
+            function refit31() {
+                try { if (typeof updateOrientationGate === 'function') updateOrientationGate(); } catch (e) { }
+                try { if (typeof fitArenaCanvas === 'function') fitArenaCanvas(); } catch (e) { }
+                try { if (typeof controlCam !== 'undefined' && controlCam) controlCam.init = false; } catch (e) { }
+                try { window.dispatchEvent(new Event('resize')); } catch (e) { }
+            }
+            function on31(src) {
+                if (rot31) return true;
+                rot31 = true; st31.css++;
+                try { document.documentElement.classList.add(CLS31); } catch (e) { }
+                paint31();
+                try { const ro = document.getElementById('rotateOverlay'); if (ro) ro.classList.add('hidden'); } catch (e) { }
+                refit31();
+                return true;
+            }
+            function off31(reason) {
+                if (!rot31) return false;
+                rot31 = false; st31.off++;
+                try { document.documentElement.classList.remove(CLS31); } catch (e) { }
+                refit31();
+                return true;
+            }
+            async function lockNative31() {
+                let so = null;
+                try { so = screen.orientation; } catch (e) { }
+                if (so && typeof so.lock === 'function') {
+                    const dirs = ['landscape', 'landscape-primary', 'landscape-secondary'];
+                    for (let i = 0; i < dirs.length; i++) {
+                        try { await so.lock(dirs[i]); st31.native++; return 'native'; } catch (e) { }
+                    }
+                }
+                try {
+                    const lg = screen && (screen.lockOrientation || screen.webkitLockOrientation || screen.mozLockOrientation || screen.msLockOrientation);
+                    if (lg) {
+                        let okl = false;
+                        try { okl = !!lg.call(screen, 'landscape'); } catch (e) { }
+                        if (!okl) { try { okl = !!lg.call(screen, 'landscape-primary'); } catch (e) { } }
+                        if (okl) { st31.legacy++; return 'legacy'; }
+                    }
+                } catch (e) { }
+                return '';
+            }
+            async function force31(src) {
+                try { if (!phoneLike31()) return 'desktop'; } catch (e) { return 'desktop'; }   // [R8Q-401q2]
+                if (!portrait31()) { if (rot31) off31('landscape'); return 'landscape'; }
+                let got = await lockNative31();
+                if (got) { if (rot31) off31('native'); refit31(); return got; }
+                try {
+                    if (!_fsEl() && _fsSupported()) {
+                        await goFullscreenLandscape();
+                        got = await lockNative31();
+                        if (got) { if (rot31) off31('fs'); refit31(); return got; }
+                    }
+                } catch (e) { }
+                if (portrait31()) { on31(src || 'auto'); return 'css'; }
+                return 'landscape';
+            }
+
+            // —— shim toa do (chi chay khi dang quay CSS) ————————————————
+            try {
+                if (typeof Element !== 'undefined' && Element.prototype && !Element.prototype.__npaRect31) {
+                    const gr0 = Element.prototype.getBoundingClientRect;
+                    Element.prototype.getBoundingClientRect = function () {
+                        const r = gr0.apply(this, arguments);
+                        if (!rot31) return r;
+                        const m = mapRect31(r);
+                        try { m.toJSON = function () { return { x: m.x, y: m.y, width: m.width, height: m.height, top: m.top, right: m.right, bottom: m.bottom, left: m.left }; }; } catch (e) { }
+                        return m;
+                    };
+                    Element.prototype.__npaRect31 = true;
+                }
+            } catch (e) { }
+            function fixPt31(o) {
+                if (!o) return;
+                try {
+                    if (Object.prototype.hasOwnProperty.call(o, 'clientX')) return;
+                    const sx = o.clientX, sy = o.clientY;
+                    if (typeof sx !== 'number' || typeof sy !== 'number') return;
+                    const p = mapPoint31(sx, sy);
+                    const set = (k, get) => { try { Object.defineProperty(o, k, { configurable: true, enumerable: true, get: get }); } catch (e) { } };
+                    set('clientX', () => p.x); set('clientY', () => p.y);
+                    set('pageX', () => p.x); set('pageY', () => p.y);
+                    set('screenX', () => p.x); set('screenY', () => p.y);
+                } catch (e) { }
+            }
+            function shimEv31(ev) {
+                if (!rot31 || !ev) return;
+                try {
+                    const lists = [ev.touches, ev.changedTouches, ev.targetTouches];
+                    for (let li = 0; li < lists.length; li++) {
+                        const tl = lists[li];
+                        if (tl && typeof tl.length === 'number') { for (let i = 0; i < tl.length; i++) fixPt31(tl[i]); }
+                    }
+                } catch (e) { }
+                fixPt31(ev);
+            }
+            ['pointerdown', 'pointerup', 'pointermove', 'pointercancel', 'pointerover', 'pointerenter',
+             'mousedown', 'mouseup', 'mousemove', 'click', 'dblclick', 'contextmenu',
+             'touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function (t) {
+                 try { window.addEventListener(t, function (ev) { shimEv31(ev); }, true); } catch (e) { }
+             });
+
+            // —— cac moc tu dong ————————————————
+            try { window.addEventListener('resize', function () { paint31(); if (rot31 && !portrait31()) off31('resize'); }, true); } catch (e) { }
+            try { window.addEventListener('orientationchange', function () { setTimeout(function () { paint31(); force31('orientation'); }, 240); }, true); } catch (e) { }
+            try { document.addEventListener('visibilitychange', function () { if (!document.hidden) force31('visible'); }, false); } catch (e) { }
+            setInterval(function () {
+                try {
+                    if (!phoneLike31()) return;                     // [R8Q-401q2] may tinh: im lang
+                    if (!portrait31()) { if (rot31) off31('beat'); return; }
+                    if (st31.tries < 40) { st31.tries++; force31('beat'); }
+                } catch (e) { }
+            }, 1500);
+            setTimeout(function () { try { if (portrait31()) force31('boot'); } catch (e) { } }, 700);
+
+            window.__npaLand31 = {
+                isRotated: function () { return rot31; },
+                isPhone: function () { return phoneLike31(); },
+                force: function (s) { return force31(s); },
+                lockNative: function () { return lockNative31(); },
+                enable: function (s) { return on31(s || 'manual'); },
+                disable: function (r) { return off31(r || 'manual'); },
+                mapPoint: function (x, y) { return mapPoint31(x, y); },
+                mapRect: function (r) { return mapRect31(r); },
+                view: function () { return vw31(); },
+                logical: function () { const v = vw31(); return rot31 ? { w: v.h, h: v.w } : { w: v.w, h: v.h }; },
+                stats: function () { return JSON.parse(JSON.stringify(st31)); },
+                marker: 'R8Q-401q'
+            };
+        })();
+
 
         // Raw local input vector (keyboard + joystick + mouse-hold)
         // ==================================================================================
@@ -12099,8 +12378,13 @@ function drawSayaBody(ctx, x, y, r, o) {
             };
             if (!main || main.classList.contains('hidden')) { clearStyles(); return; }
 
-            const vw = window.innerWidth || 800;
-            const vh = window.innerHeight || 600;
+            let vw = window.innerWidth || 800;
+            let vh = window.innerHeight || 600;
+            // [R8Q-401q] khi buoc quay ngang bang CSS, chieu ngang cua game = chieu cao that
+            try {
+                const _l31 = window.__npaLand31;
+                if (_l31 && _l31.isRotated()) { const _lv = _l31.logical(); if (_lv && _lv.w > 0 && _lv.h > 0) { vw = _lv.w; vh = _lv.h; } }
+            } catch (e) { }
 
             // page chrome -> clean abyssal 16:9 stage
             document.body.style.overflow = 'hidden';
@@ -18152,6 +18436,10 @@ const THANH_GIONG_VOICE_AUDIO = {"Ngựa sắt đã thét gươm đã mài, gi�
         }
         function isAbyssalFragment(ball) {
             if (!ball) return false;
+            // [R8Q-401q] same leak class as isAxeRoyalGuard: skin Hẻm Núi Abyssal chỉ thuộc
+            //   bóng abyssal, nếu không bóng khác ăn theo màu/vòng sáng của skin.
+            const _host31b = ball.owner || ball.visualOwner || ball.summoner || ball.master || null;
+            if (!ball.isAbyssal && !(_host31b && _host31b.isAbyssal)) return false;
             if (ball.skinId) return ball.skinId === 'abyssal_fragment';
             const _forceDef = (typeof window !== 'undefined' && window.__forceDefaultSkinPreview);
             if (_forceDef) return false;
@@ -20888,6 +21176,12 @@ const THANH_GIONG_VOICE_AUDIO = {"Ngựa sắt đã thét gươm đã mài, gi�
 
         function isAxeRoyalGuard(ball) {
             if (!ball) return false;
+            // [R8Q-401q] skin 'Hộ Vệ Hoàng Gia' là của RIÊNG Axe Hunter. Thiếu chốt này thì
+            //   mọi bóng chưa có skinId (VALKYRIA, SAYA, GIGA MONK, DUMMY…) rơi xuống dòng cuối,
+            //   đọc playerData.equippedSkins.axehunter và vẽ hào quang chim lên thân chúng.
+            //   12 hàm is<Skin>(ball) khác đều đã guard như vầy — ở đây bị sót.
+            const _host31 = ball.owner || ball.visualOwner || ball.summoner || ball.master || null;
+            if (!ball.isAxeHunter && !(_host31 && _host31.isAxeHunter)) return false;
             if (ball.skinId) return ball.skinId === 'royal_guard';
             const _forceDef = (typeof window !== 'undefined' && window.__forceDefaultSkinPreview);
             if (_forceDef) return false;
@@ -74440,7 +74734,13 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
     };
     function dkSnow239(b) {
         if (!b) return false;
-        if (b.skinId) return b.skinId === DK239_SKIN_ID;
+        // [R8Q-401q4] ao tuyet "Winter Blade Saint" la cua RIENG Odaichi. Thieu chan nay thi
+        //   moi banh CHUA co skinId roi xuong dong cuoc, doc playerData.equippedSkins.odaichi
+        //   => Valkyria / Saya / Dummy... bi mac ao tuyet oan (cung lop loi voi ho Quang chim).
+        //   Guard theo dung idiom cua isFallenAngel / isStarCrown / isAxeRoyalGuard.
+        const _h431 = b.owner || b.visualOwner || b.summoner || b.master || null;
+        if (!b.isOdaichi && !(_h431 && _h431.isOdaichi)) return false;
+        if (b.skinId) return b.skinId === DK239_SKIN_ID;   // [R8Q-401q4 S1-dksnow-guard]
         try {
             const ov = (typeof window !== 'undefined') && window.__codexPreviewSkinOverride;
             if (ov && ov.ballId === 'odaichi') return ov.skinId === DK239_SKIN_ID;
@@ -87375,7 +87675,11 @@ const MSBIO_PAL_B191 = {
 
 function msBioSkin191(b) {
     if (!b) return false;
-    if (b.skinId) return b.skinId === 'bio_amalgam';
+    // [R8Q-401q4] skin "bio_amalgam" la cua RIENG Marshal — guard nhan vat, khong cho
+    //   banh khac roi xuong playerData.equippedSkins.marshal (lop loi ho Quang chim).
+    const _h431m = b.owner || b.visualOwner || b.summoner || b.master || null;
+    if (!b.isMarshal && !(_h431m && _h431m.isMarshal)) return false;
+    if (b.skinId) return b.skinId === 'bio_amalgam';   // [R8Q-401q4 S2-msbio-guard]
     try {
         const ov = (typeof window !== 'undefined') && window.__codexPreviewSkinOverride;
         if (ov && ov.ballId === 'marshal') return ov.skinId === 'bio_amalgam';
@@ -107111,7 +107415,7 @@ function handleFinisherLogic(dt, rawDt) {
                 codexModalTitle: '📖 CẨM NANG', pickLeftTitle: '🎯 CHỌN BÓNG TRÁI (SANDBOX)', pickRightTitle: '🎯 CHỌN BÓNG PHẢI (SANDBOX)', selectBallBtn: 'CHỌN BÓNG', selectedBallBtn: '✓ ĐANG CHỌN', setLeftBallBtn: 'Chọn làm Bóng Trái', setRightBallBtn: 'Chọn làm Bóng Phải', pickBallShort: 'CHỌN ▾', equipShowcaseBtn: 'Đặt Làm Đại Diện', defaultSkin: 'Mặc Định', missionsModalTitle: '🎯 NHIỆM VỤ HÀNG NGÀY (Max 10)',
                 gachaModalTitle: 'CHỢ ĐEN', gachaCharTab: '🪓 Rương Bóng', gachaSkinTab: '🎨 Rương Skin', bmClickChestHint: '🔍 Nhấn vào rương để xem bóng có thể nhận', bmFeaturedTitle: 'PHẦN THƯỞNG GIÁ TRỊ', bmViewAllBtn: 'Xem tất cả ▸', bmDescLabel: 'MÔ TẢ', bmObtainableHeader: '✓ CÓ THỂ NHẬN ĐƯỢC', bmExcludedHeader: '✕ KHÔNG CÓ TRONG RƯƠNG', bmTotalRateLabel: 'Tổng tỉ lệ rơi:',
                 gachaPoolNote: 'Không rơi 3 bóng khởi đầu & bóng Sự Kiện.', gachaSpinBtn: 'MỞ RƯƠNG x1 (1 VÉ)',
-                login7ModalTitle: '🎁 QUÀ ĐĂNG NHẬP 7 NGÀY', friendsModalTitle: '👥 BẠN BÈ & TRẠNG THÁI', friendSearchPlaceholder: 'Tìm tên người chơi...', sendFriendReqBtn: 'Gửi Lời Mời',
+                accSavedCountFmt: '{n} tài khoản đã lưu trên máy này · không tự xoá', accNeverDelHint: '🔒 Máy này giữ hết tài khoản — chỉ mất khi bạn bấm 🗑', accDelBtnTitle: 'Xoá khỏi máy này', accDelAskFmt: 'Xoá {name} khỏi máy này?', accDelYes: 'Xoá', accDelNo: 'Giữ lại', accDelDoneFmt: '🗑 Đã xoá {name} khỏi máy này — vẫn còn trên cloud', accAutoOnFmt: '🟢 Tự động đồng bộ · {t}s trước', accAutoWait: '🟢 Tự động đồng bộ · đang chờ lưu', accAutoNone: '🟢 Tự động đồng bộ · chưa gửi lần nào', accCloudMirrorFmt: '☁️ {n} KB · {c} mẩu đã gửi', invSelfHere: 'đang ở đây', invWaitingShort: 'đã mời', invPanelOpenTip: '📨 Bảng mời đã mở — bạn bè ở cột trái, mời xong họ nằm ở bảng KẺ ĐỊCH', invitePanelTitle: '📨 MỜI BẠN BÈ', inviteNoFriends: 'Chưa có bạn bè nào đang online.', invPanelFriends: '📨 BẠN BÈ — MỜI SANG PHE ĐỊCH', invTeamSelf: '🛡️ PHE MÌNH', invTeamEnemy: '🔴 KẺ ĐỊCH', invBtn: 'Mời', invWait: '📨 Đã mời · đang chờ', invJoined: '✅ ĐÃ VÀO', invOffline: '⚪ Offline', invEnemyEmpty: 'chưa ai được mời', invFullFmt: '⚠️ Phòng đã đủ 2 người — không mời thêm {name}', invJoinedToastFmt: '✅ {name} đã vào phòng — bấm ⚔️ BẮT ĐẦU', invHostOnly: 'Chỉ chủ phòng mới mời được bạn', invSentLiveFmt: '📨 Đã mời {name} (đang online)', invSentOfflineFmt: '📨 Đã lưu lời mời — {name} đang offline', invWaitingFmt: 'Đang chờ {name} vào phòng...', invFullShort: 'phòng đầy', invReady: 'Đủ người rồi — bấm ⚔️ BẮT ĐẦU', login7ModalTitle: '🎁 QUÀ ĐĂNG NHẬP 7 NGÀY', friendsModalTitle: '👥 BẠN BÈ & TRẠNG THÁI', friendSearchPlaceholder: 'Tìm tên người chơi...', sendFriendReqBtn: 'Gửi Lời Mời',
                 bpRewardsTab: 'Phần Thưởng (LV 1-30)', bpQuestsTab: 'Nhiệm Vụ BP (15/ngày)', bpSeasonName: 'Mùa đông giá lạnh', bpExpiryFmt: 'Hết hạn sau 30/12 ({d} ngày)', bpTab1: 'Phần Thưởng', bpTab2: 'Nhiệm Vụ EXP', bpClaimAllBtn: '⚡ Nhận Nhanh', bpDailyTab: 'Nhiệm vụ hàng ngày', bpWeeklyTab: 'Nhiệm vụ hàng tuần', bpSkinName13: 'Vị Thần Chết Kế Nhiệm', bpCoinUnit: 'عملات', bpTicketUnit: 'تذاكر', bpTypeCoin: 'عملة', bpTypeTicket: 'تذكرة استدعاء', bpTypeExp: 'خبرة', bpTypeSkin: 'مظهر محدود', bpTypeChar: 'شخصية الحدث', bpDescCoin: 'عملات لفتح الحزم والترقية في المتجر.', bpDescTicket: 'تستخدم لفتح شخصيات جديدة.', bpDescExp: 'يمنح +{n} خبرة إضافية للتذكرة.', bpDescSkin13: 'مظهر هالوين حصري لشخصية Soul Reaper.', bpDescReaper15: 'يفتح Soul Reaper دائمًا (+1,500 عملة إذا كانت مملوكة).', bpResetNote: '⏳ تتجدد المهام اليومية الساعة 00:00', bpProgressLbl: 'التقدم:', bpM_d1: 'أكمل مباراة واحدة', bpM_d2: 'العب 3 مباريات إجمالاً', bpM_d3: 'فز في مباراة واحدة', bpM_d4: 'العب مباراة تصنيف / جماعية', bpM_w1: 'أكمل 10 مباريات', bpM_w2: 'فز في 5 مباريات', bpM_w3: 'العب مباراتين جماعيتين', bpCoinUnit: 'Koin', bpTicketUnit: 'Tiket Karakter', bpTypeCoin: 'Mata Uang', bpTypeTicket: 'Tiket Summon', bpTypeExp: 'Pengalaman', bpTypeSkin: 'Skin Terbatas', bpTypeChar: 'Karakter Event', bpDescCoin: 'Koin untuk membuka paket dan upgrade di Toko.', bpDescTicket: 'Digunakan untuk membuka karakter baru.', bpDescExp: 'Memberikan +{n} EXP Battle Pass.', bpDescSkin13: 'Skin Halloween eksklusif untuk Soul Reaper.', bpDescReaper15: 'Membuka Soul Reaper permanen (+1.500 Koin jika sudah punya).', bpResetNote: '⏳ Misi harian direset setiap 00:00', bpProgressLbl: 'Progres:', bpM_d1: 'Selesaikan 1 pertandingan', bpM_d2: 'Mainkan total 3 pertandingan', bpM_d3: 'Menangkan 1 pertandingan', bpM_d4: 'Main 1 Ranked / Multiplayer', bpM_w1: 'Selesaikan 10 pertandingan', bpM_w2: 'Menangkan 5 pertandingan', bpM_w3: 'Main 2 pertandingan Multiplayer', bpCoinUnit: 'เหรียญ', bpTicketUnit: 'ตั๋วตัวละคร', bpTypeCoin: 'สกุลเงิน', bpTypeTicket: 'ตั๋วอัญเชิญ', bpTypeExp: 'ค่าประสบการณ์', bpTypeSkin: 'สกินจำกัดเวลา', bpTypeChar: 'ตัวละครอีเวนต์', bpDescCoin: 'เหรียญสำหรับเปิดแพ็กและอัปเกรดในร้านค้า', bpDescTicket: 'ใช้สุ่มหรือปลดล็อกตัวละครใหม่', bpDescExp: 'เพิ่ม EXP แบทเทิลพาส +{n}', bpDescSkin13: 'สกินฮาโลวีนสุดพิเศษสำหรับ Soul Reaper', bpDescReaper15: 'ปลดล็อก Soul Reaper ถาวร (รับ +1,500 เหรียญหากมีแล้ว)', bpResetNote: '⏳ ภารกิจรายวันรีเซ็ตทุก 00:00', bpProgressLbl: 'ความคืบหน้า:', bpM_d1: 'เล่นจบ 1 เกม', bpM_d2: 'เล่นครบ 3 เกม', bpM_d3: 'ชนะ 1 เกม', bpM_d4: 'เล่นโหมดจัดอันดับ / ออนไลน์ 1 เกม', bpM_w1: 'เล่นจบ 10 เกม', bpM_w2: 'ชนะ 5 เกม', bpM_w3: 'เล่นออนไลน์ 2 เกม', bpCoinUnit: 'Монет', bpTicketUnit: 'Билетов', bpTypeCoin: 'Валюта', bpTypeTicket: 'Билет призыва', bpTypeExp: 'Опыт', bpTypeSkin: 'Лимитный скин', bpTypeChar: 'Персонаж события', bpDescCoin: 'Монеты для открытия наборов и улучшений в Магазине.', bpDescTicket: 'Используются для получения новых персонажей.', bpDescExp: 'Даёт +{n} EXP Боевого пропуска.', bpDescSkin13: 'Эксклюзивный хэллоуинский скин для Soul Reaper (доступен в Кодексе).', bpDescReaper15: 'Навсегда открывает Soul Reaper (+1 500 Монет, если уже есть).', bpResetNote: '⏳ Ежедневные задания обновляются в 00:00', bpProgressLbl: 'Прогресс:', bpM_d1: 'Сыграть 1 матч', bpM_d2: 'Сыграть всего 3 матча', bpM_d3: 'Выиграть 1 матч', bpM_d4: 'Сыграть 1 рейтинговый / онлайн матч', bpM_w1: 'Сыграть 10 матчей', bpM_w2: 'Выиграть 5 матчей', bpM_w3: 'Сыграть 2 онлайн-матча', bpCoinUnit: 'Moedas', bpTicketUnit: 'Bilhetes', bpTypeCoin: 'Moeda', bpTypeTicket: 'Bilhete', bpTypeExp: 'Experiência', bpTypeSkin: 'Skin Limitada', bpTypeChar: 'Personagem Evento', bpDescCoin: 'Moedas para abrir pacotes e melhorar na Loja.', bpDescTicket: 'Usado para desbloquear novos personagens.', bpDescExp: 'Concede +{n} EXP do Passe.', bpDescSkin13: 'Skin exclusiva de Halloween para Soul Reaper.', bpDescReaper15: 'Desbloqueia Soul Reaper (+1.500 Moedas se já possuir).', bpResetNote: '⏳ Missões diárias reiniciam às 00:00', bpProgressLbl: 'Progresso:', bpM_d1: 'Conclua 1 partida', bpM_d2: 'Jogue 3 partidas', bpM_d3: 'Vença 1 partida', bpM_d4: 'Jogue 1 partida Ranqueada / Multi', bpM_w1: 'Conclua 10 partidas', bpM_w2: 'Vença 5 partidas', bpM_w3: 'Jogue 2 partidas Multijogador', bpCoinUnit: 'Münzen', bpTicketUnit: 'Tickets', bpTypeCoin: 'Währung', bpTypeTicket: 'Ticket', bpTypeExp: 'Erfahrung', bpTypeSkin: 'Limitiertes Skin', bpTypeChar: 'Event-Charakter', bpDescCoin: 'Münzen für Pakete und Upgrades im Shop.', bpDescTicket: 'Zum Freischalten neuer Charaktere.', bpDescExp: 'Gewährt +{n} Battle-Pass-EXP.', bpDescSkin13: 'Exklusiver Halloween-Skin für Soul Reaper.', bpDescReaper15: 'Schaltet Soul Reaper frei (+1.500 Münzen bei Besitz).', bpResetNote: '⏳ Tägliche Missionen werden um 00:00 erneuert', bpProgressLbl: 'Fortschritt:', bpM_d1: '1 Match abschließen', bpM_d2: 'Insgesamt 3 Matches spielen', bpM_d3: '1 Match gewinnen', bpM_d4: '1 Ranglisten-/Mehrspieler-Match', bpM_w1: '10 Matches abschließen', bpM_w2: '5 Matches gewinnen', bpM_w3: '2 Mehrspieler-Matches spielen', bpCoinUnit: 'Pièces', bpTicketUnit: 'Tickets', bpTypeCoin: 'Monnaie', bpTypeTicket: 'Ticket', bpTypeExp: 'Expérience', bpTypeSkin: 'Skin Limité', bpTypeChar: 'Perso Événement', bpDescCoin: 'Pièces pour ouvrir des packs et améliorer en Boutique.', bpDescTicket: 'Pour invoquer ou débloquer de nouveaux personnages.', bpDescExp: 'Donne +{n} EXP de Passe.', bpDescSkin13: 'Skin Halloween exclusif pour Soul Reaper.', bpDescReaper15: 'Débloque Soul Reaper (+1 500 Pièces si déjà possédé).', bpResetNote: '⏳ Quêtes quotidiennes réinitialisées à 00:00', bpProgressLbl: 'Progrès :', bpM_d1: 'Terminer 1 partie', bpM_d2: 'Jouer 3 parties', bpM_d3: 'Gagner 1 partie', bpM_d4: 'Jouer 1 partie Classée / Multi', bpM_w1: 'Terminer 10 parties', bpM_w2: 'Gagner 5 parties', bpM_w3: 'Jouer 2 parties Multijoueur', bpCoinUnit: 'Monedas', bpTicketUnit: 'Boletos', bpTypeCoin: 'Moneda', bpTypeTicket: 'Boleto', bpTypeExp: 'Experiencia', bpTypeSkin: 'Aspecto Limitado', bpTypeChar: 'Personaje Evento', bpDescCoin: 'Monedas para abrir paquetes y mejorar en la Tienda.', bpDescTicket: 'Para invocar o desbloquear nuevos personajes.', bpDescExp: 'Otorga +{n} EXP extra del Pase.', bpDescSkin13: 'Aspecto exclusivo de Halloween para Soul Reaper.', bpDescReaper15: 'Desbloquea a Soul Reaper (+1,500 Monedas si ya lo tienes).', bpResetNote: '⏳ Misiones diarias se reinician a las 00:00', bpProgressLbl: 'Progreso:', bpM_d1: 'Completa 1 partida', bpM_d2: 'Juega 3 partidas', bpM_d3: 'Gana 1 partida', bpM_d4: 'Juega 1 partida Multijugador', bpM_w1: 'Completa 10 partidas', bpM_w2: 'Gana 5 partidas', bpM_w3: 'Juega 2 partidas Multijugador', bpCoinUnit: '金币', bpTicketUnit: '角色券', bpTypeCoin: '货币', bpTypeTicket: '召唤券', bpTypeExp: '经验值', bpTypeSkin: '限定皮肤', bpTypeChar: '活动角色', bpDescCoin: '用于在商店开启卡包和升级。', bpDescTicket: '用于抽取或解锁新角色。', bpDescExp: '额外增加 +{n} 通行证经验。', bpDescSkin13: 'Soul Reaper 万圣节限定皮肤（可在图鉴中装备）。', bpDescReaper15: '永久解锁 Soul Reaper（已拥有则获得 +1,500 金币）。', bpResetNote: '⏳ 每日任务每天 00:00 重置', bpProgressLbl: '进度:', bpM_d1: '完成 1 场对局', bpM_d2: '累计进行 3 场对局', bpM_d3: '赢得 1 场胜利', bpM_d4: '进行 1 场排位/联机对局', bpM_w1: '完成 10 场对局', bpM_w2: '赢得 5 场胜利', bpM_w3: '参与 2 场联机对局', bpCoinUnit: '코인', bpTicketUnit: '캐릭터 티켓', bpTypeCoin: '재화', bpTypeTicket: '소환 티켓', bpTypeExp: '경험치', bpTypeSkin: '한정 스킨', bpTypeChar: '이벤트 캐릭터', bpDescCoin: '상점에서 팩 개봉 및 업그레이드에 사용됩니다.', bpDescTicket: '새 캐릭터를 소환하거나 해금하는 데 사용됩니다.', bpDescExp: '배틀패스 EXP를 +{n} 획득합니다.', bpDescSkin13: 'Soul Reaper 전용 할로윈 한정 스킨 (도감에서 장착 가능).', bpDescReaper15: 'Soul Reaper 영구 해금 (이미 보유 시 +1,500 코인).', bpResetNote: '⏳ 일일 미션은 매일 00:00 초기화', bpProgressLbl: '진행도:', bpM_d1: '1경기 완료하기', bpM_d2: '총 3경기 플레이', bpM_d3: '1승 달성하기', bpM_d4: '랭크/멀티플레이 1경기', bpM_w1: '총 10경기 완료하기', bpM_w2: '5승 달성하기', bpM_w3: '멀티플레이 2경기 참여', bpCoinUnit: 'コイン', bpTicketUnit: 'キャラ券', bpTypeCoin: '通貨', bpTypeTicket: '召喚券', bpTypeExp: '経験値', bpTypeSkin: '限定スキン', bpTypeChar: 'イベントキャラ', bpDescCoin: 'ショップでパック開封や強化に使うコイン。', bpDescTicket: '新キャラの召喚・解放に使用します。', bpDescExp: 'バトルパスEXPを+{n}獲得します。', bpDescSkin13: 'Soul Reaper専用のハロウィン限定スキン（Codexで装備可能）。', bpDescReaper15: 'Soul Reaperを永久解放（所持済みの場合は+1,500コイン）。', bpResetNote: '⏳ デイリー任務は毎日00:00に更新', bpProgressLbl: '進捗:', bpM_d1: '1試合プレイする', bpM_d2: '合計3試合プレイする', bpM_d3: '1勝する', bpM_d4: 'ランク/マルチを1試合プレイ', bpM_w1: '合計10試合プレイする', bpM_w2: '5勝する', bpM_w3: 'マルチプレイを2試合行う', bpCoinUnit: 'Xu', bpTicketUnit: 'Vé Nhân Vật', bpTypeCoin: 'Tiền tệ', bpTypeTicket: 'Vé triệu hồi', bpTypeExp: 'Kinh nghiệm', bpTypeSkin: 'Trang phục Giới hạn', bpTypeChar: 'Nhân vật Sự kiện', bpDescCoin: 'Xu dùng để mở gói và nâng cấp trong Cửa Hàng.', bpDescTicket: 'Dùng để quay hoặc đổi nhân vật mới.', bpDescExp: 'Tăng thêm {n} EXP cho Battle Pass.', bpDescSkin13: 'Trang phục Halloween độc quyền cho Soul Reaper (tự mở khóa và trang bị trong Codex).', bpDescReaper15: 'Mở khóa vĩnh viễn Soul Reaper mùa Halloween Ghé Chơi (nếu đã có nhận +1.500 Xu).', bpResetNote: '⏳ Làm mới nhiệm vụ hàng ngày mỗi 00:00', bpProgressLbl: 'Tiến trình:', bpM_d1: 'Hoàn thành 1 trận game', bpM_d2: 'Chơi tổng cộng 3 trận', bpM_d3: 'Thắng 1 trận đấu', bpM_d4: 'Chơi 1 trận Đấu Hạng / Multiplayer', bpM_w1: 'Hoàn thành 10 trận đấu', bpM_w2: 'Thắng 5 trận đấu', bpM_w3: 'Tham gia 2 trận Multiplayer',
                 settingsModalTitle: '⚙️ CÀI ĐẶT & HỆ THỐNG', masterVolLabel: '🔊 Âm Lượng Tổng', bgmVolLabel: '🎵 Nhạc Nền', sfxVolLabel: '🔊 Hiệu Ứng Âm Thanh', voiceVolLabel: '🗣️ Giọng Nói', bloodFxLabel: '🩸 Hiệu Ứng Máu / Hit FX',
                 shakeFxLabel: '📳 Rung Màn Hình / Haptic', langLabel: '🌐 Ngôn Ngữ (13)',
@@ -107155,7 +107459,7 @@ function handleFinisherLogic(dt, rawDt) {
                 codexModalTitle: '📖 CODEX', pickLeftTitle: '🎯 SELECT LEFT BALL (SANDBOX)', pickRightTitle: '🎯 SELECT RIGHT BALL (SANDBOX)', selectBallBtn: 'SELECT BALL', selectedBallBtn: '✓ SELECTED', setLeftBallBtn: 'Select as Left Ball', setRightBallBtn: 'Select as Right Ball', pickBallShort: 'SELECT ▾', equipShowcaseBtn: 'Set as Showcase', defaultSkin: 'Default', missionsModalTitle: '🎯 DAILY MISSIONS (Max 10)',
                 gachaModalTitle: 'BLACK MARKET', gachaCharTab: '🪓 Ball Chest', gachaSkinTab: '🎨 Skin Chest', bmClickChestHint: '🔍 Click chest to inspect rewards', bmFeaturedTitle: 'VALUABLE REWARDS', bmViewAllBtn: 'View All ▸', bmDescLabel: 'DESCRIPTION', bmObtainableHeader: '✓ AVAILABLE IN CHEST', bmExcludedHeader: '✕ NOT IN THIS CHEST', bmTotalRateLabel: 'Total Drop Rate:',
                 gachaPoolNote: 'Excludes 3 starter balls & Event balls.', gachaSpinBtn: 'OPEN CHEST x1 (1 TICKET)',
-                login7ModalTitle: '🎁 7-DAY LOGIN REWARDS', friendsModalTitle: '👥 FRIENDS & PRESENCE', friendSearchPlaceholder: 'Search player name...', sendFriendReqBtn: 'Send Request',
+                accSavedCountFmt: '{n} accounts saved on this device · never auto-deleted', accNeverDelHint: '🔒 This device keeps every account — they only go if you tap 🗑', accDelBtnTitle: 'Delete from this device', accDelAskFmt: 'Delete {name} from this device?', accDelYes: 'Delete', accDelNo: 'Keep', accDelDoneFmt: '🗑 Removed {name} from this device — still on the cloud', accAutoOnFmt: '🟢 Auto-syncing · {t}s ago', accAutoWait: '🟢 Auto-syncing · waiting for a save', accAutoNone: '🟢 Auto-syncing · nothing sent yet', accCloudMirrorFmt: '☁️ {n} KB · {c} parts sent', invSelfHere: 'online here', invWaitingShort: 'invited', invPanelOpenTip: '📨 Invite panel open — friends on the left, they land in the ENEMY list', invitePanelTitle: '📨 INVITE FRIENDS', inviteNoFriends: 'No friends online yet.', invPanelFriends: '📨 FRIENDS — INVITE TO THE ENEMY SIDE', invTeamSelf: '🛡️ MY SIDE', invTeamEnemy: '🔴 ENEMY', invBtn: 'Invite', invWait: '📨 Invited · waiting', invJoined: '✅ JOINED', invOffline: '⚪ Offline', invEnemyEmpty: 'nobody invited yet', invFullFmt: '⚠️ Room is already full — cannot invite {name}', invJoinedToastFmt: '✅ {name} joined the room — press ⚔️ START', invHostOnly: 'Only the room host can invite friends', invSentLiveFmt: '📨 Invited {name} (online now)', invSentOfflineFmt: '📨 Invite stored — {name} is offline', invWaitingFmt: 'Waiting for {name} to join...', invFullShort: 'room full', invReady: 'Room full — press ⚔️ START', login7ModalTitle: '🎁 7-DAY LOGIN REWARDS', friendsModalTitle: '👥 FRIENDS & PRESENCE', friendSearchPlaceholder: 'Search player name...', sendFriendReqBtn: 'Send Request',
                 bpRewardsTab: 'Rewards (LV 1-30)', bpQuestsTab: 'BP Quests (15/day)', bpSeasonName: 'The Freezing Winter', bpExpiryFmt: 'Expires Dec 30 ({d}d left)', bpTab1: 'Rewards', bpTab2: 'EXP Missions', bpClaimAllBtn: '⚡ Claim All', bpDailyTab: 'Daily Missions', bpWeeklyTab: 'Weekly Missions', bpSkinName13: 'Successor Reaper', bpCoinUnit: 'Coins', bpTicketUnit: 'Char Tickets', bpTypeCoin: 'Currency', bpTypeTicket: 'Summon Ticket', bpTypeExp: 'Experience', bpTypeSkin: 'Limited Skin', bpTypeChar: 'Event Character', bpDescCoin: 'Coins used to open packs and upgrade in the Shop.', bpDescTicket: 'Used to summon or unlock new characters.', bpDescExp: 'Grants +{n} extra Battle Pass EXP.', bpDescSkin13: 'Exclusive Halloween skin for Soul Reaper (unlocks & equips in Codex).', bpDescReaper15: 'Permanently unlocks Soul Reaper (grants +1,500 Coins if already owned).', bpResetNote: '⏳ Daily missions reset every 00:00', bpProgressLbl: 'Progress:', bpM_d1: 'Complete 1 match', bpM_d2: 'Play 3 matches total', bpM_d3: 'Win 1 match', bpM_d4: 'Play 1 Ranked / Multiplayer match', bpM_w1: 'Complete 10 matches', bpM_w2: 'Win 5 matches', bpM_w3: 'Play 2 Multiplayer matches',
                 settingsModalTitle: '⚙️ SETTINGS & SYSTEM', masterVolLabel: '🔊 Master Volume', bgmVolLabel: '🎵 Background Music', sfxVolLabel: '🔊 Sound Effects', voiceVolLabel: '🗣️ Voice Volume', bloodFxLabel: '🩸 Blood / Hit FX',
                 shakeFxLabel: '📳 Screen Shake / Haptic', langLabel: '🌐 Language (13)',
@@ -107198,7 +107502,7 @@ function handleFinisherLogic(dt, rawDt) {
                 codexModalTitle: '📖 図鑑', pickLeftTitle: '🎯 左のボールを選択 (SANDBOX)', pickRightTitle: '🎯 右のボールを選択 (SANDBOX)', selectBallBtn: 'ボールを選択', selectedBallBtn: '✓ 選択中', setLeftBallBtn: '左のボールに設定', setRightBallBtn: '右のボールに設定', pickBallShort: '選択 ▾', equipShowcaseBtn: '代表に設定', defaultSkin: 'デフォルト', missionsModalTitle: '🎯 デイリーミッション (最大10)',
                 gachaModalTitle: '🎡 ガチャホイール', gachaCharTab: 'キャラガチャ (🎟️)', gachaSkinTab: 'スキンガチャ (🎨)',
                 gachaPoolNote: '初期3ボール・イベント限定は排出対象外。', gachaSpinBtn: '回す (チケット1枚)',
-                login7ModalTitle: '🎁 7日間ログインボーナス', friendsModalTitle: '👥 フレンド＆ステータス', friendSearchPlaceholder: 'プレイヤー名を検索...', sendFriendReqBtn: '申請を送る',
+                accSavedCountFmt: 'この端末に保存済みアカウント {n} 件 · 自動削除なし', accNeverDelHint: '🔒 この端末はアカウントを全部保持 — 消えるのは🗑を押した時だけ', accDelBtnTitle: 'この端末から削除', accDelAskFmt: '{name} をこの端末から削除しますか？', accDelYes: '削除', accDelNo: '残す', accDelDoneFmt: '🗑 {name} をこの端末から削除しました（クラウドには残ります）', accAutoOnFmt: '🟢 自動同期 · {t}秒前', accAutoWait: '🟢 自動同期 · 保存待ち', accAutoNone: '🟢 自動同期 · まだ送信されていません', accCloudMirrorFmt: '☁️ {n} KB · {c} 個送信', invSelfHere: 'ここに参加中', invWaitingShort: '招待済み', invPanelOpenTip: '📨 招待パネルを開きました — 左がフレンド、招待すると敵側に入ります', invitePanelTitle: '📨 フレンドを招待', inviteNoFriends: 'オンラインのフレンドがいません。', invPanelFriends: '📨 フレンド — 敵チームへ招待', invTeamSelf: '🛡️ 自分のチーム', invTeamEnemy: '🔴 敵チーム', invBtn: '招待', invWait: '📨 招待済み · 参加待ち', invJoined: '✅ 参加済み', invOffline: '⚪ オフライン', invEnemyEmpty: 'まだ誰も招待していません', invFullFmt: '⚠️ ルームは満員です — {name} を招待できません', invJoinedToastFmt: '✅ {name} がルームに入りました — ⚔️開始 を押してね', invHostOnly: '招待できるのはルームのホストだけです', invSentLiveFmt: '📨 {name} を招待しました（オンライン）', invSentOfflineFmt: '📨 招待を保存しました — {name} はオフライン', invWaitingFmt: '{name} の参加を待っています...', invFullShort: '満員', invReady: 'メンバー揃いました — ⚔️開始 を押してね', login7ModalTitle: '🎁 7日間ログインボーナス', friendsModalTitle: '👥 フレンド＆ステータス', friendSearchPlaceholder: 'プレイヤー名を検索...', sendFriendReqBtn: '申請を送る',
                 bpRewardsTab: '報酬 (LV 1-30)', bpQuestsTab: 'BPクエスト (1日15個)', bpSeasonName: '凍てつく冬', bpExpiryFmt: '12/30まで (残り{d}日)', bpTab1: '報酬', bpTab2: 'EXP任務', bpClaimAllBtn: '⚡ 一括受取', bpDailyTab: 'デイリー任務', bpWeeklyTab: 'ウィークリー任務', bpSkinName13: '後継の死神',
                 settingsModalTitle: '⚙️ 設定＆システム', masterVolLabel: '🔊 マスター音量', bgmVolLabel: '🎵 BGM（背景音楽）', sfxVolLabel: '🔊 効果音（SE）', voiceVolLabel: '🗣️ ボイス音量', bloodFxLabel: '🩸 ヒット/出血エフェクト',
                 shakeFxLabel: '📳 画面揺れ / ハプティック', langLabel: '🌐 言語 (13)',
@@ -107232,7 +107536,7 @@ function handleFinisherLogic(dt, rawDt) {
                 codexModalTitle: '📖 도감', pickLeftTitle: '🎯 왼쪽 볼 선택 (SANDBOX)', pickRightTitle: '🎯 오른쪽 볼 선택 (SANDBOX)', selectBallBtn: '볼 선택', selectedBallBtn: '✓ 선택됨', setLeftBallBtn: '왼쪽 볼로 선택', setRightBallBtn: '오른쪽 볼로 선택', pickBallShort: '선택 ▾', equipShowcaseBtn: '대표 볼 설정', defaultSkin: '기본', missionsModalTitle: '🎯 일일 미션 (최대 10)',
                 gachaModalTitle: '🎡 가챠 휠', gachaCharTab: '캐릭터 뽑기 (🎟️)', gachaSkinTab: '스킨 뽑기 (🎨)',
                 gachaPoolNote: '기본 볼 3종 및 이벤트 볼 제외.', gachaSpinBtn: '지금 돌리기 (티켓 1장)',
-                login7ModalTitle: '🎁 7일 출석 보상', friendsModalTitle: '👥 친구 및 상태', friendSearchPlaceholder: '플레이어 이름 검색...', sendFriendReqBtn: '친구 요청',
+                accSavedCountFmt: '이 기기에 저장된 계정 {n}개 · 자동 삭제 없음', accNeverDelHint: '🔒 이 기기는 모든 계정을 보관합니다 — 🗑를 눌러야만 지워집니다', accDelBtnTitle: '이 기기에서 삭제', accDelAskFmt: '{name}을(를) 이 기기에서 삭제할까요?', accDelYes: '삭제', accDelNo: '유지', accDelDoneFmt: '🗑 {name}을(를) 이 기기에서 삭제했습니다 — 클라우드에는 남아 있습니다', accAutoOnFmt: '🟢 자동 동기화 · {t}초 전', accAutoWait: '🟢 자동 동기화 · 저장 대기', accAutoNone: '🟢 자동 동기화 · 아직 전송되지 않음', accCloudMirrorFmt: '☁️ {n} KB · {c}조각 전송', invSelfHere: '여기에 있음', invWaitingShort: '초대됨', invPanelOpenTip: '📨 초대 패널이 열렸습니다 — 왼쪽은 친구, 초대하면 적 편에 들어갑니다', invitePanelTitle: '📨 친구 초대', inviteNoFriends: '온라인인 친구가 없습니다.', invPanelFriends: '📨 친구 — 적 편으로 초대', invTeamSelf: '🛡️ 우리 편', invTeamEnemy: '🔴 적', invBtn: '초대', invWait: '📨 초대함 · 대기 중', invJoined: '✅ 입장 완료', invOffline: '⚪ 오프라인', invEnemyEmpty: '아직 초대된 사람이 없습니다', invFullFmt: '⚠️ 방이 가득 찼습니다 — {name}을(를) 초대할 수 없습니다', invJoinedToastFmt: '✅ {name}이(가) 방에 들어왔습니다 — ⚔️시작을 누르세요', invHostOnly: '방장만 친구를 초대할 수 있습니다', invSentLiveFmt: '📨 {name}을(를) 초대했습니다 (온라인)', invSentOfflineFmt: '📨 초대가 저장되었습니다 — {name}은(는) 오프라인', invWaitingFmt: '{name}의 입장을 기다리는 중...', invFullShort: '가득 참', invReady: '인원 충족 — ⚔️시작을 누르세요', login7ModalTitle: '🎁 7일 출석 보상', friendsModalTitle: '👥 친구 및 상태', friendSearchPlaceholder: '플레이어 이름 검색...', sendFriendReqBtn: '친구 요청',
                 bpRewardsTab: '보상 (LV 1-30)', bpQuestsTab: 'BP 퀘스트 (일 15개)', bpSeasonName: '얼어붙는 겨울', bpExpiryFmt: '12/30 만료 ({d}일 남음)', bpTab1: '보상', bpTab2: 'EXP 미션', bpClaimAllBtn: '⚡ 빠른 수령', bpDailyTab: '일일 미션', bpWeeklyTab: '주간 미션', bpSkinName13: '후계자 사신',
                 settingsModalTitle: '⚙️ 설정 및 시스템', masterVolLabel: '🔊 마스터 볼륨', bgmVolLabel: '🎵 배경 음악 (BGM)', sfxVolLabel: '🔊 효과음 (SFX)', voiceVolLabel: '🗣️ 음성 볼륨', bloodFxLabel: '🩸 타격/블러드 효과',
                 shakeFxLabel: '📳 화면 진동 / 햅틱', langLabel: '🌐 언어 (13)',
@@ -107266,7 +107570,7 @@ function handleFinisherLogic(dt, rawDt) {
                 codexModalTitle: '📖 图鉴', pickLeftTitle: '🎯 选择左侧球体 (SANDBOX)', pickRightTitle: '🎯 选择右侧球体 (SANDBOX)', selectBallBtn: '选择球体', selectedBallBtn: '✓ 已选择', setLeftBallBtn: '设为左侧球体', setRightBallBtn: '设为右侧球体', pickBallShort: '选择 ▾', equipShowcaseBtn: '设为展示球', defaultSkin: '默认', missionsModalTitle: '🎯 每日任务 (最多10个)',
                 gachaModalTitle: '🎡 扭蛋转盘', gachaCharTab: '角色转盘 (🎟️)', gachaSkinTab: '皮肤转盘 (🎨)',
                 gachaPoolNote: '不包含3个初始球与活动限定球。', gachaSpinBtn: '立即抽奖 (1张券)',
-                login7ModalTitle: '🎁 七日登录奖励', friendsModalTitle: '👥 好友与在线状态', friendSearchPlaceholder: '搜索玩家名称...', sendFriendReqBtn: '发送请求',
+                accSavedCountFmt: '本机已保存 {n} 个账号 · 不会自动删除', accNeverDelHint: '🔒 本机会保留所有账号 — 只有你点 🗑 才会删除', accDelBtnTitle: '从本机删除', accDelAskFmt: '要从本机删除 {name} 吗？', accDelYes: '删除', accDelNo: '保留', accDelDoneFmt: '🗑 已从本机删除 {name} — 云端仍然保留', accAutoOnFmt: '🟢 自动同步 · {t} 秒前', accAutoWait: '🟢 自动同步 · 等待保存', accAutoNone: '🟢 自动同步 · 尚未发送', accCloudMirrorFmt: '☁️ {n} KB · 已发 {c} 段', invSelfHere: '已在本机', invWaitingShort: '已邀请', invPanelOpenTip: '📨 邀请面板已打开 — 左边是好友，邀请后会进入敌方列表', invitePanelTitle: '📨 邀请好友', inviteNoFriends: '还没有在线的好友。', invPanelFriends: '📨 好友 — 邀请到敌方', invTeamSelf: '🛡️ 我方', invTeamEnemy: '🔴 敌方', invBtn: '邀请', invWait: '📨 已邀请 · 等待进入', invJoined: '✅ 已进入', invOffline: '⚪ 离线', invEnemyEmpty: '还没有邀请任何人', invFullFmt: '⚠️ 房间已满 — 无法再邀请 {name}', invJoinedToastFmt: '✅ {name} 已进入房间 — 点 ⚔️ 开始', invHostOnly: '只有房主能邀请好友', invSentLiveFmt: '📨 已邀请 {name}（在线）', invSentOfflineFmt: '📨 邀请已保存 — {name} 离线', invWaitingFmt: '正在等 {name} 进入房间...', invFullShort: '房间已满', invReady: '人已齐 — 点 ⚔️ 开始', login7ModalTitle: '🎁 七日登录奖励', friendsModalTitle: '👥 好友与在线状态', friendSearchPlaceholder: '搜索玩家名称...', sendFriendReqBtn: '发送请求',
                 bpRewardsTab: '通行证奖励 (LV 1-30)', bpQuestsTab: '通行证任务 (每日15个)', bpSeasonName: '凛冽寒冬', bpExpiryFmt: '12月30日到期 (剩{d}天)', bpTab1: '奖励', bpTab2: 'EXP任务', bpClaimAllBtn: '⚡ 一键领取', bpDailyTab: '每日任务', bpWeeklyTab: '每周任务', bpSkinName13: '继任死神',
                 settingsModalTitle: '⚙️ 设置与系统', masterVolLabel: '🔊 主音量', bgmVolLabel: '🎵 背景音乐', sfxVolLabel: '🔊 音效', voiceVolLabel: '🗣️ 语音音量', bloodFxLabel: '🩸 打击/血液特效',
                 shakeFxLabel: '📳 屏幕震动 / 触感', langLabel: '🌐 语言 (13)',
@@ -107300,7 +107604,7 @@ function handleFinisherLogic(dt, rawDt) {
                 codexModalTitle: '📖 CÓDICE', pickLeftTitle: '🎯 ESCOLHER BOLA ESQUERDA', pickRightTitle: '🎯 ESCOLHER BOLA DIREITA', selectBallBtn: 'ESCOLHER', selectedBallBtn: '✓ SELECIONADA', setLeftBallBtn: 'Escolher como Bola Esquerda', setRightBallBtn: 'Escolher como Bola Direita', pickBallShort: 'ESCOLHER ▾', equipShowcaseBtn: 'Fijar como Principal', defaultSkin: 'Por Defecto', missionsModalTitle: '🎯 MISIONES DIARIAS (Máx 10)',
                 gachaModalTitle: '🎡 RULETA GACHA', gachaCharTab: 'Ruleta Personajes (🎟️)', gachaSkinTab: 'Ruleta Skins (🎨)',
                 gachaPoolNote: 'Excluye 3 bolas iniciales y de Evento.', gachaSpinBtn: 'GIRAR AHORA (1 TICKET)',
-                login7ModalTitle: '🎁 PREMIOS 7 DÍAS', friendsModalTitle: '👥 AMIGOS Y ESTADO', friendSearchPlaceholder: 'Buscar jugador...', sendFriendReqBtn: 'Enviar Solicitud',
+                accSavedCountFmt: '{n} cuentas guardadas en este dispositivo · nunca se borran solas', accNeverDelHint: '🔒 Este dispositivo guarda todas las cuentas — solo se borran si pulsas 🗑', accDelBtnTitle: 'Quitar de este dispositivo', accDelAskFmt: '¿Quitar {name} de este dispositivo?', accDelYes: 'Borrar', accDelNo: 'Conservar', accDelDoneFmt: '🗑 {name} quitado de este dispositivo — sigue en la nube', accAutoOnFmt: '🟢 Sincronización automática · hace {t} s', accAutoWait: '🟢 Sincronización automática · esperando guardado', accAutoNone: '🟢 Sincronización automática · aún sin enviar', accCloudMirrorFmt: '☁️ {n} KB · {c} fragmentos enviados', invSelfHere: 'aquí conectado', invWaitingShort: 'invitado', invPanelOpenTip: '📨 Panel de invitación abierto: amigos a la izquierda, caerán en la lista ENEMIGA', invitePanelTitle: '📨 INVITAR AMIGOS', inviteNoFriends: 'Todavía no hay amigos en línea.', invPanelFriends: '📨 AMIGOS — INVITAR AL BANDO ENEMIGO', invTeamSelf: '🛡️ MI BANDO', invTeamEnemy: '🔴 ENEMIGO', invBtn: 'Invitar', invWait: '📨 Invitado · esperando', invJoined: '✅ ENTRÓ', invOffline: '⚪ Desconectado', invEnemyEmpty: 'nadie invitado todavía', invFullFmt: '⚠️ La sala ya está completa — no puedes invitar a {name}', invJoinedToastFmt: '✅ {name} entró en la sala — pulsa ⚔️ EMPEZAR', invHostOnly: 'Solo el anfitrión puede invitar amigos', invSentLiveFmt: '📨 Invitaste a {name} (en línea)', invSentOfflineFmt: '📨 Invitación guardada — {name} está desconectado', invWaitingFmt: 'Esperando a que {name} entre...', invFullShort: 'sala llena', invReady: 'Sala completa — pulsa ⚔️ EMPEZAR', login7ModalTitle: '🎁 PREMIOS 7 DÍAS', friendsModalTitle: '👥 AMIGOS Y ESTADO', friendSearchPlaceholder: 'Buscar jugador...', sendFriendReqBtn: 'Enviar Solicitud',
                 bpRewardsTab: 'Premios (LV 1-30)', bpQuestsTab: 'Misiones PB (15/día)', bpSeasonName: 'Invierno Gélido', bpExpiryFmt: 'Expira 30/12 ({d}d)', bpTab1: 'Premios', bpTab2: 'Misiones EXP', bpClaimAllBtn: '⚡ Reclamar Todo', bpDailyTab: 'Misiones Diarias', bpWeeklyTab: 'Misiones Semanales', bpSkinName13: 'Parca Sucesora',
                 settingsModalTitle: '⚙️ AJUSTES Y SISTEMA', masterVolLabel: '🔊 Volumen General', bgmVolLabel: '🎵 Música de Fondo', sfxVolLabel: '🔊 Efectos de Sonido', voiceVolLabel: '🗣️ Volumen de Voz', bloodFxLabel: '🩸 Efectos de Sangre / Golpe',
                 shakeFxLabel: '📳 Vibración de Pantalla', langLabel: '🌐 Idioma (13)',
@@ -107334,7 +107638,7 @@ function handleFinisherLogic(dt, rawDt) {
                 codexModalTitle: '📖 CODEX', pickLeftTitle: '🎯 CHOISIR BALLE GAUCHE', pickRightTitle: '🎯 CHOISIR BALLE DROITE', selectBallBtn: 'CHOISIR', selectedBallBtn: '✓ CHOISIE', setLeftBallBtn: 'Choisir comme Balle Gauche', setRightBallBtn: 'Choisir comme Balle Droite', pickBallShort: 'CHOISIR ▾', equipShowcaseBtn: 'Définir en Vitrine', defaultSkin: 'Par Défaut', missionsModalTitle: '🎯 MISSIONS QUOTIDIENNES (Max 10)',
                 gachaModalTitle: '🎡 ROUE GACHA', gachaCharTab: 'Roue Personnages (🎟️)', gachaSkinTab: 'Roue Skins (🎨)',
                 gachaPoolNote: 'Hors 3 balles de départ et Événement.', gachaSpinBtn: 'TOURNER (1 TICKET)',
-                login7ModalTitle: '🎁 BONUS 7 JOURS', friendsModalTitle: '👥 AMIS & STATUT', friendSearchPlaceholder: 'Rechercher un joueur...', sendFriendReqBtn: 'Inviter',
+                accSavedCountFmt: '{n} comptes enregistrés sur cet appareil · jamais supprimés seuls', accNeverDelHint: '🔒 Cet appareil garde tous les comptes — ils partent seulement si tu touches 🗑', accDelBtnTitle: 'Retirer de cet appareil', accDelAskFmt: 'Retirer {name} de cet appareil ?', accDelYes: 'Supprimer', accDelNo: 'Garder', accDelDoneFmt: '🗑 {name} retiré de cet appareil — il reste dans le nuage', accAutoOnFmt: '🟢 Synchro auto · il y a {t} s', accAutoWait: '🟢 Synchro auto · en attente de sauvegarde', accAutoNone: '🟢 Synchro auto · rien envoyé pour l’instant', accCloudMirrorFmt: '☁️ {n} Ko · {c} morceaux envoyés', invSelfHere: 'ici connecté', invWaitingShort: 'invité', invPanelOpenTip: '📨 Panneau d’invitation ouvert — les amis à gauche, ils tombent dans la liste ENNEMIE', invitePanelTitle: '📨 INVITER DES AMIS', inviteNoFriends: 'Aucun ami en ligne pour l’instant.', invPanelFriends: '📨 AMIS — INVITER CÔTÉ ENNEMI', invTeamSelf: '🛡️ MON CAMP', invTeamEnemy: '🔴 ENNEMI', invBtn: 'Inviter', invWait: '📨 Invité · en attente', invJoined: '✅ REJOINT', invOffline: '⚪ Hors ligne', invEnemyEmpty: 'personne invitée pour l’instant', invFullFmt: '⚠️ Salon déjà complet — impossible d’inviter {name}', invJoinedToastFmt: '✅ {name} a rejoint le salon — appuie sur ⚔️ DÉMARRER', invHostOnly: 'Seul l’hôte du salon peut inviter des amis', invSentLiveFmt: '📨 Invitation envoyée à {name} (en ligne)', invSentOfflineFmt: '📨 Invitation enregistrée — {name} est hors ligne', invWaitingFmt: 'En attente de {name}...', invFullShort: 'salon complet', invReady: 'Salon complet — appuie sur ⚔️ DÉMARRER', login7ModalTitle: '🎁 BONUS 7 JOURS', friendsModalTitle: '👥 AMIS & STATUT', friendSearchPlaceholder: 'Rechercher un joueur...', sendFriendReqBtn: 'Inviter',
                 bpRewardsTab: 'Récompenses (LV 1-30)', bpQuestsTab: 'Quêtes Passe (15/j)', bpSeasonName: 'Hiver Glacial', bpExpiryFmt: 'Expire le 30/12 ({d}j)', bpTab1: 'Récompenses', bpTab2: 'Missions EXP', bpClaimAllBtn: '⚡ Tout Réclamer', bpDailyTab: 'Missions Quotidiennes', bpWeeklyTab: 'Missions Hebdo', bpSkinName13: 'Faucheuse Successeure',
                 settingsModalTitle: '⚙️ PARAMÈTRES SYSTÈME', masterVolLabel: '🔊 Volume Principal', bgmVolLabel: '🎵 Musique de Fond', sfxVolLabel: '🔊 Effets Sonores', voiceVolLabel: '🗣️ Volume des Voix', bloodFxLabel: '🩸 Effets Sang / Impact',
                 shakeFxLabel: '📳 Secousse Écran / Haptique', langLabel: '🌐 Langue (13)',
@@ -107368,7 +107672,7 @@ function handleFinisherLogic(dt, rawDt) {
                 codexModalTitle: '📖 KODEX', pickLeftTitle: '🎯 LINKEN BALL WÄHLEN', pickRightTitle: '🎯 RECHTEN BALL WÄHLEN', selectBallBtn: 'BALL WÄHLEN', selectedBallBtn: '✓ GEWÄHLT', setLeftBallBtn: 'Als Linken Ball wählen', setRightBallBtn: 'Als Rechten Ball wählen', pickBallShort: 'WÄHLEN ▾', equipShowcaseBtn: 'Als Favorit setzen', defaultSkin: 'Standard', missionsModalTitle: '🎯 TAGESMISSIONEN (Max 10)',
                 gachaModalTitle: '🎡 GACHA-RAD', gachaCharTab: 'Charakter-Rad (🎟️)', gachaSkinTab: 'Skin-Rad (🎨)',
                 gachaPoolNote: 'Ohne 3 Start-Bälle & Event-Bälle.', gachaSpinBtn: 'JETZT DREHEN (1 TICKET)',
-                login7ModalTitle: '🎁 7-TAGE-LOGIN', friendsModalTitle: '👥 FREUNDE & STATUS', friendSearchPlaceholder: 'Spieler suchen...', sendFriendReqBtn: 'Anfrage senden',
+                accSavedCountFmt: '{n} Konten auf diesem Gerät gespeichert · nie automatisch gelöscht', accNeverDelHint: '🔒 Dieses Gerät behält alle Konten — nur mit 🗑 wird gelöscht', accDelBtnTitle: 'Von diesem Gerät löschen', accDelAskFmt: '{name} von diesem Gerät löschen?', accDelYes: 'Löschen', accDelNo: 'Behalten', accDelDoneFmt: '🗑 {name} von diesem Gerät entfernt — in der Cloud bleibt es', accAutoOnFmt: '🟢 Auto-Sync · vor {t} s', accAutoWait: '🟢 Auto-Sync · wartet auf Speichern', accAutoNone: '🟢 Auto-Sync · noch nichts gesendet', accCloudMirrorFmt: '☁️ {n} KB · {c} Teile gesendet', invSelfHere: 'hier verbunden', invWaitingShort: 'eingeladen', invPanelOpenTip: '📨 Einladungs-Panel offen — Freunde links, sie landen in der GEGNER-Liste', invitePanelTitle: '📨 FREUNDE EINLADEN', inviteNoFriends: 'Noch keine Freunde online.', invPanelFriends: '📨 FREUNDE — INS GEGNER-TEAM EINLADEN', invTeamSelf: '🛡️ MEIN TEAM', invTeamEnemy: '🔴 GEGNER', invBtn: 'Einladen', invWait: '📨 Eingeladen · wartet', invJoined: '✅ DA', invOffline: '⚪ Offline', invEnemyEmpty: 'noch niemand eingeladen', invFullFmt: '⚠️ Raum ist voll — {name} kann nicht eingeladen werden', invJoinedToastFmt: '✅ {name} ist im Raum — ⚔️ START drücken', invHostOnly: 'Nur der Raumbesitzer kann Freunde einladen', invSentLiveFmt: '📨 {name} eingeladen (online)', invSentOfflineFmt: '📨 Einladung gespeichert — {name} ist offline', invWaitingFmt: 'Warte auf {name}...', invFullShort: 'Raum voll', invReady: 'Team voll — ⚔️ START drücken', login7ModalTitle: '🎁 7-TAGE-LOGIN', friendsModalTitle: '👥 FREUNDE & STATUS', friendSearchPlaceholder: 'Spieler suchen...', sendFriendReqBtn: 'Anfrage senden',
                 bpRewardsTab: 'Belohnungen (LV 1-30)', bpQuestsTab: 'BP-Quests (15/Tag)', bpSeasonName: 'Eiskalter Winter', bpExpiryFmt: 'Endet 30.12. ({d}T)', bpTab1: 'Belohnungen', bpTab2: 'EXP-Missionen', bpClaimAllBtn: '⚡ Alle abholen', bpDailyTab: 'Tägliche Missionen', bpWeeklyTab: 'Wöchentliche Missionen', bpSkinName13: 'Nachfolger-Sensenmann',
                 settingsModalTitle: '⚙️ EINSTELLUNGEN', masterVolLabel: '🔊 Gesamtlautstärke', bgmVolLabel: '🎵 Hintergrundmusik', sfxVolLabel: '🔊 Soundeffekte', voiceVolLabel: '🗣️ Sprachlautstärke', bloodFxLabel: '🩸 Blut- / Treffer-FX',
                 shakeFxLabel: '📳 Bildschirmwackeln', langLabel: '🌐 Sprache (13)',
@@ -107402,7 +107706,7 @@ function handleFinisherLogic(dt, rawDt) {
                 codexModalTitle: '📖 CÓDICE', pickLeftTitle: '🎯 ESCOLHER BOLA ESQUERDA (SANDBOX)', pickRightTitle: '🎯 ESCOLHER BOLA DIREITA (SANDBOX)', selectBallBtn: 'ESCOLHER BOLA', selectedBallBtn: '✓ SELECIONADA', setLeftBallBtn: 'Definir Bola Esquerda', setRightBallBtn: 'Definir Bola Direita', equipShowcaseBtn: 'Definir Vitrine', defaultSkin: 'Padrão', missionsModalTitle: '🎯 MISSÕES DIÁRIAS (Máx 10)',
                 gachaModalTitle: '🎡 ROLETA GACHA', gachaCharTab: 'Roleta Personagens (🎟️)', gachaSkinTab: 'Roleta Skins (🎨)',
                 gachaPoolNote: 'Exclui 3 bolas iniciais e de Evento.', gachaSpinBtn: 'GIRAR AGORA (1 TICKET)',
-                login7ModalTitle: '🎁 PRÊMIOS 7 DIAS', friendsModalTitle: '👥 AMIGOS E STATUS', friendSearchPlaceholder: 'Buscar jogador...', sendFriendReqBtn: 'Enviar Pedido',
+                accSavedCountFmt: '{n} contas salvas neste aparelho · nunca são apagadas sozinhas', accNeverDelHint: '🔒 Este aparelho guarda todas as contas — só somem se tocar em 🗑', accDelBtnTitle: 'Remover deste aparelho', accDelAskFmt: 'Remover {name} deste aparelho?', accDelYes: 'Apagar', accDelNo: 'Manter', accDelDoneFmt: '🗑 {name} removido deste aparelho — ainda está na nuvem', accAutoOnFmt: '🟢 Sincronização automática · há {t} s', accAutoWait: '🟢 Sincronização automática · aguardando salvar', accAutoNone: '🟢 Sincronização automática · nada enviado ainda', accCloudMirrorFmt: '☁️ {n} KB · {c} partes enviadas', invSelfHere: 'aqui conectado', invWaitingShort: 'convidado', invPanelOpenTip: '📨 Painel de convite aberto — amigos à esquerda, eles caem na lista INIMIGA', invitePanelTitle: '📨 CONVIDAR AMIGOS', inviteNoFriends: 'Nenhum amigo online ainda.', invPanelFriends: '📨 AMIGOS — CONVITAR PARA O LADO INIMIGO', invTeamSelf: '🛡️ MEU LADO', invTeamEnemy: '🔴 INIMIGO', invBtn: 'Convidar', invWait: '📨 Convidado · aguardando', invJoined: '✅ ENTROU', invOffline: '⚪ Offline', invEnemyEmpty: 'ninguém convidado ainda', invFullFmt: '⚠️ Sala já está cheia — não dá para convidar {name}', invJoinedToastFmt: '✅ {name} entrou na sala — toque em ⚔️ INICIAR', invHostOnly: 'Só o anfitrião pode convidar amigos', invSentLiveFmt: '📨 {name} convidado (online)', invSentOfflineFmt: '📨 Convite guardado — {name} está offline', invWaitingFmt: 'Esperando {name} entrar...', invFullShort: 'sala cheia', invReady: 'Sala completa — toque em ⚔️ INICIAR', login7ModalTitle: '🎁 PRÊMIOS 7 DIAS', friendsModalTitle: '👥 AMIGOS E STATUS', friendSearchPlaceholder: 'Buscar jogador...', sendFriendReqBtn: 'Enviar Pedido',
                 bpRewardsTab: 'Prêmios (LV 1-30)', bpQuestsTab: 'Missões PB (15/dia)', bpSeasonName: 'Inverno Gélido', bpExpiryFmt: 'Expira 30/12 ({d}d)', bpTab1: 'Prêmios', bpTab2: 'Missões EXP', bpClaimAllBtn: '⚡ Resgatar Tudo', bpDailyTab: 'Missões Diárias', bpWeeklyTab: 'Missões Semanais', bpSkinName13: 'Ceifador Sucessor',
                 settingsModalTitle: '⚙️ CONFIGURAÇÕES', masterVolLabel: '🔊 Volume Geral', bgmVolLabel: '🎵 Música de Fundo', sfxVolLabel: '🔊 Efeitos Sonoros', voiceVolLabel: '🗣️ Volume da Voz', bloodFxLabel: '🩸 Efeitos de Sangue',
                 shakeFxLabel: '📳 Tremor de Tela', langLabel: '🌐 Idioma (13)',
@@ -107436,7 +107740,7 @@ function handleFinisherLogic(dt, rawDt) {
                 codexModalTitle: '📖 КОДЕКС', pickLeftTitle: '🎯 ВЫБРАТЬ ЛЕВЫЙ ШАР', pickRightTitle: '🎯 ВЫБРАТЬ ПРАВЫЙ ШАР', selectBallBtn: 'ВЫБРАТЬ ШАР', selectedBallBtn: '✓ ВЫБРАН', setLeftBallBtn: 'Выбрать как Левый шар', setRightBallBtn: 'Выбрать как Правый шар', pickBallShort: 'ВЫБРАТЬ ▾', equipShowcaseBtn: 'На витрину', defaultSkin: 'Стандарт', missionsModalTitle: '🎯 ЕЖЕДНЕВНЫЕ ЗАДАНИЯ',
                 gachaModalTitle: '🎡 КОЛЕСО ГАЧА', gachaCharTab: 'Персонажи (🎟️)', gachaSkinTab: 'Скины (🎨)',
                 gachaPoolNote: 'Без 3 стартовых и ивентовых шаров.', gachaSpinBtn: 'КРУТИТЬ (1 БИЛЕТ)',
-                login7ModalTitle: '🎁 НАГРАДЫ ЗА 7 ДНЕЙ', friendsModalTitle: '👥 ДРУЗЬЯ И СТАТУС', friendSearchPlaceholder: 'Поиск игрока...', sendFriendReqBtn: 'Добавить',
+                accSavedCountFmt: '{n} аккаунтов сохранено на этом устройстве · не удаляются сами', accNeverDelHint: '🔒 Устройство хранит все аккаунты — удаление только по кнопке 🗑', accDelBtnTitle: 'Удалить с этого устройства', accDelAskFmt: 'Удалить {name} с этого устройства?', accDelYes: 'Удалить', accDelNo: 'Оставить', accDelDoneFmt: '🗑 {name} удалён с этого устройства — в облаке остался', accAutoOnFmt: '🟢 Автосинхронизация · {t} с назад', accAutoWait: '🟢 Автосинхронизация · жду сохранения', accAutoNone: '🟢 Автосинхронизация · ещё ничего не отправлено', accCloudMirrorFmt: '☁️ {n} КБ · отправлено {c} частей', invSelfHere: 'здесь в сети', invWaitingShort: 'приглашён', invPanelOpenTip: '📨 Панель приглашений открыта — друзья слева, они попадают в список ВРАГОВ', invitePanelTitle: '📨 ПРИГЛАСИТЬ ДРУЗЕЙ', inviteNoFriends: 'Друзей в сети пока нет.', invPanelFriends: '📨 ДРУЗЬЯ — ПРИГЛАСИТЬ НА СТОРОНУ ВРАГА', invTeamSelf: '🛡️ МОЯ СТОРОНА', invTeamEnemy: '🔴 ВРАГ', invBtn: 'Пригласить', invWait: '📨 Приглашён · ждёт', invJoined: '✅ ВОШЁЛ', invOffline: '⚪ Не в сети', invEnemyEmpty: 'никто не приглашён', invFullFmt: '⚠️ Комната заполнена — нельзя пригласить {name}', invJoinedToastFmt: '✅ {name} вошёл в комнату — нажми ⚔️ НАЧАТЬ', invHostOnly: 'Только владелец комнаты может приглашать друзей', invSentLiveFmt: '📨 {name} приглашён (в сети)', invSentOfflineFmt: '📨 Приглашение сохранено — {name} не в сети', invWaitingFmt: 'Ждём входа {name}...', invFullShort: 'комната полна', invReady: 'Все в сборе — нажми ⚔️ НАЧАТЬ', login7ModalTitle: '🎁 НАГРАДЫ ЗА 7 ДНЕЙ', friendsModalTitle: '👥 ДРУЗЬЯ И СТАТУС', friendSearchPlaceholder: 'Поиск игрока...', sendFriendReqBtn: 'Добавить',
                 bpRewardsTab: 'Награды (LV 1-30)', bpQuestsTab: 'Квесты БП (15/день)', bpSeasonName: 'Ледяная Зима', bpExpiryFmt: 'До 30.12 ({d} дн.)', bpTab1: 'Награды', bpTab2: 'Миссии EXP', bpClaimAllBtn: '⚡ Забрать всё', bpDailyTab: 'Ежедневные', bpWeeklyTab: 'Еженедельные', bpSkinName13: 'Преемник Жнеца',
                 settingsModalTitle: '⚙️ НАСТРОЙКИ И СИСТЕМА', masterVolLabel: '🔊 Общая громкость', bgmVolLabel: '🎵 Фоновая музыка', sfxVolLabel: '🔊 Звуковые эффекты', voiceVolLabel: '🗣️ Громкость голоса', bloodFxLabel: '🩸 Эффекты крови / удара',
                 shakeFxLabel: '📳 Тряска экрана', langLabel: '🌐 Язык (13)',
@@ -107470,7 +107774,7 @@ function handleFinisherLogic(dt, rawDt) {
                 codexModalTitle: '📖 สารานุกรม', pickLeftTitle: '🎯 เลือกบอลซ้าย (SANDBOX)', pickRightTitle: '🎯 เลือกบอลขวา (SANDBOX)', selectBallBtn: 'เลือกบอล', selectedBallBtn: '✓ เลือกอยู่', setLeftBallBtn: 'เลือกเป็นบอลซ้าย', setRightBallBtn: 'เลือกเป็นบอลขวา', pickBallShort: 'เลือก ▾', equipShowcaseBtn: 'ตั้งเป็นตัวโชว์', defaultSkin: 'ค่าเริ่มต้น', missionsModalTitle: '🎯 ภารกิจรายวัน (สูงสุด 10)',
                 gachaModalTitle: '🎡 วงล้อกาชา', gachaCharTab: 'สุ่มตัวละคร (🎟️)', gachaSkinTab: 'สุ่มสกิน (🎨)',
                 gachaPoolNote: 'ไม่รวมบอลเริ่มต้น 3 ลูกและบอลกิจกรรม', gachaSpinBtn: 'หมุนเลย (1 ตั๋ว)',
-                login7ModalTitle: '🎁 รางวัลล็อกอิน 7 วัน', friendsModalTitle: '👥 เพื่อนและสถานะ', friendSearchPlaceholder: 'ค้นหาชื่อผู้เล่น...', sendFriendReqBtn: 'ส่งคำขอ',
+                accSavedCountFmt: 'บันทึกบัญชีไว้บนเครื่องนี้ {n} บัญชี · ไม่ลบอัตโนมัติ', accNeverDelHint: '🔒 เครื่องนี้เก็บทุกบัญชี — จะหายก็ต่อเมื่อคุณกด 🗑', accDelBtnTitle: 'ลบออกจากเครื่องนี้', accDelAskFmt: 'ลบ {name} ออกจากเครื่องนี้?', accDelYes: 'ลบ', accDelNo: 'เก็บไว้', accDelDoneFmt: '🗑 ลบ {name} ออกจากเครื่องแล้ว — ยังอยู่บนคลาวด์', accAutoOnFmt: '🟢 ซิงก์อัตโนมัติ · {t} วินาทีที่แล้ว', accAutoWait: '🟢 ซิงก์อัตโนมัติ · รอบันทึก', accAutoNone: '🟢 ซิงก์อัตโนมัติ · ยังไม่ได้ส่ง', accCloudMirrorFmt: '☁️ {n} KB · ส่งแล้ว {c} ส่วน', invSelfHere: 'อยู่ในนี้', invWaitingShort: 'เชิญแล้ว', invPanelOpenTip: '📨 เปิดแผงเชิญแล้ว — เพื่อนอยู่คอลัมน์ซ้าย เชิญแล้วจะไปอยู่ในตารางฝ่ายศัตรู', invitePanelTitle: '📨 เชิญเพื่อน', inviteNoFriends: 'ยังไม่มีเพื่อนออนไลน์', invPanelFriends: '📨 เพื่อน — เชิญไปฝ่ายศัตรู', invTeamSelf: '🛡️ ฝั่งเรา', invTeamEnemy: '🔴 ศัตรู', invBtn: 'เชิญ', invWait: '📨 เชิญแล้ว · รอเข้า', invJoined: '✅ เข้าแล้ว', invOffline: '⚪ ออฟไลน์', invEnemyEmpty: 'ยังไม่มีใครถูกเชิญ', invFullFmt: '⚠️ ห้องเต็มแล้ว — เชิญ {name} ไม่ได้', invJoinedToastFmt: '✅ {name} เข้าห้องแล้ว — กด ⚔️ เริ่ม', invHostOnly: 'เจ้าของห้องเท่านั้นที่เชิญเพื่อนได้', invSentLiveFmt: '📨 เชิญ {name} แล้ว (ออนไลน์)', invSentOfflineFmt: '📨 บันทึกคำเชิญแล้ว — {name} ออฟไลน์', invWaitingFmt: 'กำลังรอ {name} เข้าห้อง...', invFullShort: 'ห้องเต็ม', invReady: 'ครบคนแล้ว — กด ⚔️ เริ่ม', login7ModalTitle: '🎁 รางวัลล็อกอิน 7 วัน', friendsModalTitle: '👥 เพื่อนและสถานะ', friendSearchPlaceholder: 'ค้นหาชื่อผู้เล่น...', sendFriendReqBtn: 'ส่งคำขอ',
                 bpRewardsTab: 'ของรางวัล (LV 1-30)', bpQuestsTab: 'ภารกิจ BP (15/วัน)', bpSeasonName: 'ฤดูหนาวเยือกแข็ง', bpExpiryFmt: 'หมดเขต 30/12 (เหลือ {d} วัน)', bpTab1: 'ของรางวัล', bpTab2: 'ภารกิจ EXP', bpClaimAllBtn: '⚡ รับทั้งหมด', bpDailyTab: 'ภารกิจรายวัน', bpWeeklyTab: 'ภารกิจรายสัปดาห์', bpSkinName13: 'ยมทูตผู้สืบทอด',
                 settingsModalTitle: '⚙️ ตั้งค่าและระบบ', masterVolLabel: '🔊 ระดับเสียงหลัก', bgmVolLabel: '🎵 เพลงพื้นหลัง', sfxVolLabel: '🔊 เอฟเฟกต์เสียง', voiceVolLabel: '🗣️ ระดับเสียงพูด', bloodFxLabel: '🩸 เอฟเฟกต์เลือด / การโจมตี',
                 shakeFxLabel: '📳 สั่นหน้าจอ', langLabel: '🌐 ภาษา (13)',
@@ -107504,7 +107808,7 @@ function handleFinisherLogic(dt, rawDt) {
                 codexModalTitle: '📖 KODEKS', pickLeftTitle: '🎯 PILIH BOLA KIRI (SANDBOX)', pickRightTitle: '🎯 PILIH BOLA KANAN (SANDBOX)', selectBallBtn: 'PILIH BOLA', selectedBallBtn: '✓ DIPILIH', setLeftBallBtn: 'Pilih sebagai Bola Kiri', setRightBallBtn: 'Pilih sebagai Bola Kanan', pickBallShort: 'PILIH ▾', equipShowcaseBtn: 'Jadikan Ikon', defaultSkin: 'Bawaan', missionsModalTitle: '🎯 MISI HARIAN (Maks 10)',
                 gachaModalTitle: '🎡 RODA GACHA', gachaCharTab: 'Roda Karakter (🎟️)', gachaSkinTab: 'Roda Skin (🎨)',
                 gachaPoolNote: 'Tidak termasuk 3 bola awal & bola Event.', gachaSpinBtn: 'PUTAR SEKARANG (1 TIKET)',
-                login7ModalTitle: '🎁 HADIAH LOGIN 7 HARI', friendsModalTitle: '👥 TEMAN & STATUS', friendSearchPlaceholder: 'Cari nama pemain...', sendFriendReqBtn: 'Kirim Permintaan',
+                accSavedCountFmt: '{n} akun tersimpan di perangkat ini · tidak pernah hapus otomatis', accNeverDelHint: '🔒 Perangkat ini menyimpan semua akun — hilang hanya kalau tekan 🗑', accDelBtnTitle: 'Hapus dari perangkat ini', accDelAskFmt: 'Hapus {name} dari perangkat ini?', accDelYes: 'Hapus', accDelNo: 'Simpan', accDelDoneFmt: '🗑 {name} dihapus dari perangkat ini — masih ada di cloud', accAutoOnFmt: '🟢 Sinkron otomatis · {t} detik lalu', accAutoWait: '🟢 Sinkron otomatis · menunggu simpan', accAutoNone: '🟢 Sinkron otomatis · belum ada yang dikirim', accCloudMirrorFmt: '☁️ {n} KB · {c} bagian terkirim', invSelfHere: 'daring di sini', invWaitingShort: 'diundang', invPanelOpenTip: '📨 Panel undangan terbuka — teman di kiri, mereka masuk ke daftar MUSUH', invitePanelTitle: '📨 UNDANG TEMAN', inviteNoFriends: 'Belum ada teman yang daring.', invPanelFriends: '📨 TEMAN — UNDANG KE SAYAP MUSUH', invTeamSelf: '🛡️ SAYAPKU', invTeamEnemy: '🔴 MUSUH', invBtn: 'Undang', invWait: '📨 Diundang · menunggu', invJoined: '✅ MASUK', invOffline: '⚪ Offline', invEnemyEmpty: 'belum ada yang diundang', invFullFmt: '⚠️ Ruang sudah penuh — tidak bisa mengundang {name}', invJoinedToastFmt: '✅ {name} masuk ruang — tekan ⚔️ MULAI', invHostOnly: 'Hanya pemilik ruang yang bisa mengundang teman', invSentLiveFmt: '📨 {name} diundang (sedang daring)', invSentOfflineFmt: '📨 Undangan disimpan — {name} offline', invWaitingFmt: 'Menunggu {name} masuk...', invFullShort: 'ruang penuh', invReady: 'Pas lengkap — tekan ⚔️ MULAI', login7ModalTitle: '🎁 HADIAH LOGIN 7 HARI', friendsModalTitle: '👥 TEMAN & STATUS', friendSearchPlaceholder: 'Cari nama pemain...', sendFriendReqBtn: 'Kirim Permintaan',
                 bpRewardsTab: 'Hadiah (LV 1-30)', bpQuestsTab: 'Misi BP (15/hari)', bpSeasonName: 'Musim Dingin Membeku', bpExpiryFmt: 'Berakhir 30/12 ({d}h)', bpTab1: 'Hadiah', bpTab2: 'Misi EXP', bpClaimAllBtn: '⚡ Klaim Semua', bpDailyTab: 'Misi Harian', bpWeeklyTab: 'Misi Mingguan', bpSkinName13: 'Penerus Reaper',
                 settingsModalTitle: '⚙️ PENGATURAN & SISTEM', masterVolLabel: '🔊 Volume Utama', bgmVolLabel: '🎵 Musik Latar', sfxVolLabel: '🔊 Efek Suara', voiceVolLabel: '🗣️ Volume Suara', bloodFxLabel: '🩸 Efek Darah / Pukulan',
                 shakeFxLabel: '📳 Getar Layar', langLabel: '🌐 Bahasa (13)',
@@ -107538,7 +107842,7 @@ function handleFinisherLogic(dt, rawDt) {
                 codexModalTitle: '📖 دليل', pickLeftTitle: '🎯 اختر الكرة اليسرى', pickRightTitle: '🎯 اختر الكرة اليمنى', selectBallBtn: 'اختر الكرة', selectedBallBtn: '✓ محددة', setLeftBallBtn: 'تعيين ككرة يسرى', setRightBallBtn: 'تعيين ككرة يمنى', pickBallShort: 'اختر ▾', equipShowcaseBtn: 'تعيين كواجهة', defaultSkin: 'افتراضي', missionsModalTitle: '🎯 المهام اليومية (حد أقصى 10)',
                 gachaModalTitle: '🎡 عجلة الحظ', gachaCharTab: 'عجلة الشخصيات (🎟️)', gachaSkinTab: 'عجلة المظاهر (🎨)',
                 gachaPoolNote: 'لا يشمل الكرات الثلاث الأولى وكرات الحدث.', gachaSpinBtn: 'أدر الآن (1 تذكرة)',
-                login7ModalTitle: '🎁 مكافآت 7 أيام', friendsModalTitle: '👥 الأصدقاء والحالة', friendSearchPlaceholder: 'ابحث عن لاعب...', sendFriendReqBtn: 'إرسال طلب',
+                accSavedCountFmt: '{n} حسابًا محفوظًا على هذا الجهاز · لا يُحذف تلقائيًا', accNeverDelHint: '🔒 هذا الجهاز يحفظ كل الحسابات — لا تُحذف إلا بضغط 🗑', accDelBtnTitle: 'حذف من هذا الجهاز', accDelAskFmt: 'حذف {name} من هذا الجهاز؟', accDelYes: 'حذف', accDelNo: 'إبقاء', accDelDoneFmt: '🗑 تم حذف {name} من هذا الجهاز — ما زال في السحابة', accAutoOnFmt: '🟢 مزامنة تلقائية · قبل {t} ثانية', accAutoWait: '🟢 مزامنة تلقائية · بانتظار الحفظ', accAutoNone: '🟢 مزامنة تلقائية · لم يُرسل شيء بعد', accCloudMirrorFmt: '☁️ {n} ك.ب · أُرسلت {c} قطعة', invSelfHere: 'متصل هنا', invWaitingShort: 'دُعِيَ', invPanelOpenTip: '📨 لوحة الدعوة مفتوحة — الأصدقاء على اليسار، وينتقلون إلى قائمة العدو', invitePanelTitle: '📨 ادعُ الأصدقاء', inviteNoFriends: 'لا يوجد أصدقاء متصلون بعد.', invPanelFriends: '📨 الأصدقاء — ادعُهم إلى صف العدو', invTeamSelf: '🛡️ صفي', invTeamEnemy: '🔴 العدو', invBtn: 'دعوة', invWait: '📨 تمت الدعوة · بانتظار', invJoined: '✅ دخل', invOffline: '⚪ غير متصل', invEnemyEmpty: 'لم يُدعَ أحد بعد', invFullFmt: '⚠️ الغرفة ممتلئة — لا يمكن دعوة {name}', invJoinedToastFmt: '✅ دخل {name} الغرفة — اضغط ⚔️ ابدأ', invHostOnly: 'مالك الغرفة فقط يمكنه دعوة الأصدقاء', invSentLiveFmt: '📨 تمت دعوة {name} (متصل الآن)', invSentOfflineFmt: '📨 حُفظت الدعوة — {name} غير متصل', invWaitingFmt: 'بانتظار دخول {name}...', invFullShort: 'الغرفة ممتلئة', invReady: 'اكتمل العدد — اضغط ⚔️ ابدأ', login7ModalTitle: '🎁 مكافآت 7 أيام', friendsModalTitle: '👥 الأصدقاء والحالة', friendSearchPlaceholder: 'ابحث عن لاعب...', sendFriendReqBtn: 'إرسال طلب',
                 bpRewardsTab: 'المكافآت (LV 1-30)', bpQuestsTab: 'مهام التذكرة (15/يوم)', bpSeasonName: 'الشتاء المتجمد', bpExpiryFmt: 'ينتهي 30/12 ({d} يوم)', bpTab1: 'المكافآت', bpTab2: 'مهام EXP', bpClaimAllBtn: '⚡ استلام الكل', bpDailyTab: 'المهام اليومية', bpWeeklyTab: 'المهام الأسبوعية', bpSkinName13: 'حاصد الأرواح الخليفة',
                 settingsModalTitle: '⚙️ الإعدادات والنظام', masterVolLabel: '🔊 مستوى الصوت', bgmVolLabel: '🎵 موسيقى الخلفية', sfxVolLabel: '🔊 المؤثرات الصوتية', voiceVolLabel: '🗣️ مستوى صوت الكلام', bloodFxLabel: '🩸 مؤثرات الضرب',
                 shakeFxLabel: '📳 اهتزاز الشاشة', langLabel: '🌐 اللغة (13)',
@@ -113457,76 +113761,107 @@ function handleFinisherLogic(dt, rawDt) {
             return {};
         }
         function pruneInactiveAccounts() {
-            const now = Date.now();
-            const curKey = playerData && playerData.cloudAccountKey ? playerData.cloudAccountKey : null;
-            const curUid = playerData && playerData.accountId ? playerData.accountId : null;
-            let removedNames = [];
+            // 🔒 [R8Q-401p] MAY NAU GIU TAI KHOAN — BO HAN TU XOAC 15 NGAY.
+            //   Cu: INACTIVE_PRUNE_MS xoa ban ghi tai khoan khac trong
+            //   neon_arena_cloud_accounts_v1 + xoa ten trong players_dir + TAKEN_NAMES
+            //   ⇒ mo may len danh sach bay sach, dang nhap may khac thi mat tai khoan.
+            //   Nay ham chi dem so tai khoan dang luu de UI in ra, KHONG xoa gi ca.
             try {
                 const accs = getCloudAccountsMap();
-                let changed = false;
-                Object.keys(accs).forEach(k => {
-                    if (k === curKey) return;
-                    const rec = accs[k];
-                    const last = rec && rec.lastActiveAt ? rec.lastActiveAt : 0;
-                    if (last > 0 && (now - last) > INACTIVE_PRUNE_MS) {
-                        if (rec.data && rec.data.name) removedNames.push(rec.data.name.toLowerCase());
-                        delete accs[k];
-                        changed = true;
-                    }
-                });
-                if (changed) localStorage.setItem(CLOUD_ACCOUNTS_KEY, JSON.stringify(accs));
+                const live = Object.keys(accs).filter(k => accs[k] && accs[k].data);
+                playerData.savedAccountsCount = live.length;
+                window.__npaSavedAccountCount = live.length;
             } catch (e) {}
+            return 0;
+        }
+        // 🗑 [R8Q-401p] XOAC THU CONG — chi khi nguoi dung bam nut va xac nhan.
+        //   Chi xoac ban sao tren MAY NAU; ban tren cloud van con => may khac van dang nhap duoc.
+        function forgetSavedAccountOnDevice(storedKey) {
             try {
-                const dir = getPlayersDirectory();
-                const filteredDir = dir.filter(d => {
-                    if (!d) return false;
-                    if (d.accountId === curUid) return true;
-                    const last = d.lastActiveAt || 0;
-                    if (last > 0 && (now - last) > INACTIVE_PRUNE_MS) {
-                        if (d.name) removedNames.push(d.name.toLowerCase());
-                        return false;
-                    }
-                    return true;
-                });
-                if (filteredDir.length !== dir.length) {
-                    localStorage.setItem(PLAYERS_DIR_KEY, JSON.stringify(filteredDir));
+                const accs = getCloudAccountsMap();
+                const rec = accs[storedKey];
+                if (!rec) return false;
+                if (playerData && playerData.cloudAccountKey && (rec.data && rec.data.cloudAccountKey) === playerData.cloudAccountKey) return false;
+                delete accs[storedKey];
+                localStorage.setItem(CLOUD_ACCOUNTS_KEY, JSON.stringify(accs));
+                return true;
+            } catch (e) { return false; }
+        }
+        window.__npaForgetAccount = forgetSavedAccountOnDevice;
+        // ☁️ [R8Q-401p] LY DO DANG NHAP MAY KHAC THAT BAI (da do bang that tren ntfy.sh):
+        //   ntfy chi giu message INLINE toi ~4096 byte. Profile > 4 KB bi doi thanh
+        //   FILE DINH KEM, row.message tro thanh "You received a file: attachment.json"
+        //   ⇒ bo doc cu JSON.parse(row.message) NEM LOI, catch nuot im lang.
+        //   Ket qua: may khac "dang nhap duoc" nhung duoc mo profile MOI, mat het tien.
+        //   Cach nay CHIA MIENG <= 3400 B moi message (luon inline) + gui ca ban day du
+        //   dinh kem neu CloudMP dang o che do Firebase/Supabase (khong co han 12 gio).
+        const ACC30_CHUNK_MAX = 2600;
+        const ACC30_BODY_MAX = 3800;        // ntfy inline limit thuc te ~4096 B
+        function acc30Chunks(str) {
+            const out = [];
+            let i = 0;
+            while (i < str.length) {
+                let take = Math.min(ACC30_CHUNK_MAX, str.length - i);
+                let cut = str.slice(i, i + take);
+                // moI mieu nam trong {k,b,i,n,t,d} (~70 B) va JSON.stringify co the NHOI DON
+                // ky tu (", \, \n, dieu khong) → cat den khi vung hoa toan message <= 3800 B
+                while (take > 1 && (JSON.stringify(cut).length + 76) > ACC30_BODY_MAX) {
+                    take = Math.max(1, Math.floor(take * 0.8));
+                    cut = str.slice(i, i + take);
                 }
-            } catch (e) {}
-            if (removedNames.length > 0) {
-                try {
-                    const raw = localStorage.getItem(TAKEN_NAMES_KEY);
-                    if (raw) {
-                        const arr = JSON.parse(raw);
-                        if (Array.isArray(arr)) {
-                            const cleaned = arr.filter(n => !removedNames.includes(String(n).trim().toLowerCase()));
-                            localStorage.setItem(TAKEN_NAMES_KEY, JSON.stringify(cleaned));
-                        }
-                    }
-                } catch (e) {}
+                out.push(cut);
+                i += take;
             }
+            return out;
+        }
+        function acc30PublishSnapshot(cloudKey, snapshot, lastActiveAt) {
+            const topic = hashTopicId(cloudKey);
+            const payload = JSON.stringify({ lastActiveAt: lastActiveAt, data: snapshot });
+            const batch = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+            const chunks = acc30Chunks(payload);
+            const posts = chunks.map((cut, i) => fetch('https://ntfy.sh/' + topic, {
+                method: 'POST',
+                headers: { 'Title': 'NPA_ACC_SYNC' },
+                body: JSON.stringify({ k: 'acc30', b: batch, i: i, n: chunks.length, t: lastActiveAt, d: cut })
+            }).then(() => true).catch(() => false));
+            return Promise.all(posts).then(oks => ({ bytes: payload.length, chunks: chunks.length, sent: oks.filter(Boolean).length }));
         }
         function pushAccountToServer(immediate = false) {
             if (!playerData || !playerData.authProvider || playerData.authProvider === 'GUEST' || !playerData.cloudAccountKey) return;
             playerData.lastActiveAt = Date.now();
             const snapshot = JSON.parse(JSON.stringify(playerData));
+            const myKey = playerData.cloudAccountKey;
             try {
                 const accs = getCloudAccountsMap();
-                accs[playerData.cloudAccountKey] = {
+                accs[myKey] = {
                     provider: playerData.authProvider,
                     identifier: playerData.authIdentifier || '',
                     lastActiveAt: playerData.lastActiveAt,
                     data: snapshot
                 };
                 localStorage.setItem(CLOUD_ACCOUNTS_KEY, JSON.stringify(accs));
+                // [R8Q-401p] dem lai LUON khop danh sach (UI in ra "co bao nhieu hien bay nhieu")
+                playerData.savedAccountsCount = Object.keys(accs).filter(k => accs[k] && accs[k].data).length;
             } catch (e) {}
             const sendRemote = () => {
                 try {
-                    const topic = hashTopicId(playerData.cloudAccountKey);
-                    fetch(`https://ntfy.sh/${topic}`, {
-                        method: 'POST',
-                        headers: { 'Title': 'NPA_ACC_SYNC' },
-                        body: JSON.stringify({ lastActiveAt: snapshot.lastActiveAt, data: snapshot })
+                    acc30PublishSnapshot(myKey, snapshot, snapshot.lastActiveAt).then(info => {
+                        try {
+                            // dang o tai khoan khac roi (doi chieu) thi ghi vao may nay thoi
+                            if (!playerData || playerData.cloudAccountKey !== myKey) return;
+                            if (info.sent === info.chunks) { try { markAccountDirtyOff30(); } catch (e) {} }
+                            playerData.lastCloudSyncAt = Date.now();
+                            playerData.lastCloudSyncBytes = info.bytes;
+                            playerData.lastCloudSyncChunks = info.chunks;
+                            playerData.lastCloudSyncOk = info.sent === info.chunks;
+                            try { localStorage.setItem('neon_arena_save_v1', JSON.stringify(playerData)); } catch (e) {}
+                            if (typeof refreshAccountAutoStatusUI === 'function') refreshAccountAutoStatusUI();
+                        } catch (e) {}
                     }).catch(() => {});
+                    // Firebase mirror: ton tai lau dai, khong bi cache 12 gio cua ntfy nua
+                    if (typeof CloudMP !== 'undefined' && CloudMP.mode && CloudMP.mode() === 'firebase') {
+                        CloudMP.fbReq('accounts/' + encodeURIComponent(myKey), 'PUT', { lastActiveAt: snapshot.lastActiveAt, data: snapshot }).catch(() => {});
+                    }
                 } catch (e) {}
             };
             if (immediate) sendRemote();
@@ -113539,40 +113874,136 @@ function handleFinisherLogic(dt, rawDt) {
             const key = makeCloudAccountKey(provider, identifier);
             const accs = getCloudAccountsMap();
             let best = (accs[key] && accs[key].data) ? accs[key] : null;
-            if (best && best.lastActiveAt && (Date.now() - best.lastActiveAt) > INACTIVE_PRUNE_MS) {
-                delete accs[key];
-                try { localStorage.setItem(CLOUD_ACCOUNTS_KEY, JSON.stringify(accs)); } catch (e) {}
-                best = null;
-            }
+            // 🔒 [R8Q-401p] khong con "best = null" khi ban luu lau 15 ngay — may nau gi het.
+            // 1) Firebase / Supabase (neu cau hinh) — ban moi nhat va khong het han
+            try {
+                if (typeof CloudMP !== 'undefined' && CloudMP.mode && CloudMP.mode() === 'firebase') {
+                    const fb = await CloudMP.fbReq('accounts/' + encodeURIComponent(key), 'GET').catch(() => null);
+                    if (fb && fb.data && (!best || (fb.lastActiveAt || 0) > (best.lastActiveAt || 0))) best = fb;
+                }
+            } catch (e) {}
+            // 2) ntfy: ghep mieng acc30, doc ca dinh kem kieu cu, chon ban moi nhat
             try {
                 const topic = hashTopicId(key);
                 const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-                const tid = ctrl ? setTimeout(() => ctrl.abort(), 4000) : null;
+                const tid = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
                 const res = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=all`, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
                 if (tid) clearTimeout(tid);
                 if (res.ok) {
                     const txt = await res.text();
                     const lines = txt.trim().split('\n').filter(Boolean);
+                    const batches = new Map();
+                    let whole = null;
+                    const consider = cand => {
+                        if (cand && cand.data && (!whole || (cand.lastActiveAt || 0) > (whole.lastActiveAt || 0))) whole = cand;
+                    };
                     for (let i = lines.length - 1; i >= 0; i--) {
                         try {
                             const row = JSON.parse(lines[i]);
-                            if (row && row.message) {
-                                const payload = JSON.parse(row.message);
-                                if (payload && payload.data && payload.lastActiveAt) {
-                                    if ((Date.now() - payload.lastActiveAt) <= INACTIVE_PRUNE_MS) {
-                                        if (!best || payload.lastActiveAt > (best.lastActiveAt || 0)) {
-                                            best = payload;
-                                        }
-                                    }
-                                    break;
-                                }
+                            if (!row || (row.event && row.event !== 'message')) continue;
+                            if (row.attachment && row.attachment.url) {           // payload > 4 KB (kieu cu)
+                                const ar = await fetch(row.attachment.url, { cache: 'no-store' });
+                                if (ar && ar.ok) consider(JSON.parse(await ar.text()));
+                                continue;
                             }
+                            let parsed = null;
+                            try { parsed = JSON.parse(row.message); } catch (e) { parsed = null; }
+                            if (!parsed) continue;
+                            if (parsed.k === 'acc30') {
+                                const g = batches.get(parsed.b) || { n: parsed.n | 0, t: parsed.t || 0, got: {} };
+                                g.got[parsed.i] = String(parsed.d || '');
+                                batches.set(parsed.b, g);
+                                continue;
+                            }
+                            consider(parsed);
                         } catch (e) {}
                     }
+                    batches.forEach(g => {
+                        if (!g.n || Object.keys(g.got).length < g.n) return;
+                        let s = '';
+                        for (let i = 0; i < g.n; i++) s += (g.got[i] || '');
+                        try { consider(JSON.parse(s)); } catch (e) {}
+                    });
+                    if (whole && (!best || (whole.lastActiveAt || 0) >= (best.lastActiveAt || 0))) best = whole;
                 }
             } catch (e) {}
-            return best ? best.data : null;
+            // 🔒 [R8Q-401p] lay duoc tu cloud thi LUU LUON may nay: lan sau mo may nay
+            //    dang nhap nhanh khong can mang, va danh sach "co bao nhieu hien bay nhieu"
+            //    duoc day len.
+            if (best && best.data) {
+                try {
+                    const accs2 = getCloudAccountsMap();
+                    accs2[key] = {
+                        provider: accs2[key] && accs2[key].provider ? accs2[key].provider : provider,
+                        identifier: accs2[key] && accs2[key].identifier ? accs2[key].identifier : identifier,
+                        lastActiveAt: best.lastActiveAt || Date.now(),
+                        data: best.data
+                    };
+                    localStorage.setItem(CLOUD_ACCOUNTS_KEY, JSON.stringify(accs2));
+                } catch (e) {}
+                return best.data;
+            }
+            return null;
         }
+        // ⚡ [R8Q-401p] TU DONG DONG BO — KHONG CAN BAM NUT:
+        //   • savePlayerData() → push debounce 0.9s (giu nguyen nhu cu)
+        //   • danh dau "dirty" + heartbeat 15s: da luu ma chua gui xong thi gui tiep,
+        //     va gui lai dinh ky 45s de ban tren ntfy LUON trong 12 gio cache
+        //     ⇒ may khac mo len la lay duoc tai khoan do
+        //   • roi tab / tat may (visibilitychange, pagehide) → gui NGAY, khong doi gi
+        let _acc30Dirty = false;
+        let _acc30Timer = null;
+        function markAccountDirty() { _acc30Dirty = true; }
+        function markAccountDirtyOff30() { _acc30Dirty = false; }   // [R8Q-401p2]
+        function flushAccountAutoSync() {
+            try {
+                if (!playerData || !playerData.authProvider || playerData.authProvider === 'GUEST' || !playerData.cloudAccountKey) return false;
+                _acc30Dirty = false;
+                playerData.lastActiveAt = Date.now();
+                pushAccountToServer(true);
+                return true;
+            } catch (e) { return false; }
+        }
+        function refreshAccountAutoStatusUI() {
+            try {
+                const stTxt = document.getElementById('cloudAutoStatusText');
+                if (!stTxt) return;
+                const d = I18N[playerData.lang] || I18N.en;
+                const isLogged = !!(playerData && playerData.authProvider && playerData.authProvider !== 'GUEST');
+                if (!isLogged) {
+                    stTxt.textContent = d.cloudAutoGuestMsg || '⚪ Guest Mode — Sign in to auto-save to server';
+                    stTxt.className = 'text-slate-400';
+                    return;
+                }
+                const last = playerData.lastCloudSyncAt || 0;
+                if (!last) stTxt.textContent = d.accAutoNone || '🟢 Auto-syncing · nothing sent yet';
+                else if (_acc30Dirty) stTxt.textContent = d.accAutoWait || '🟢 Auto-syncing · waiting for a save';
+                else stTxt.textContent = (d.accAutoOnFmt || '🟢 Auto-syncing · {t}s ago').replace('{t}', Math.max(1, Math.round((Date.now() - last) / 1000)));
+                stTxt.className = _acc30Dirty ? 'text-amber-300' : 'text-emerald-300';
+                const tag = document.getElementById('cloudAccountTag');
+                if (tag && playerData.lastCloudSyncBytes) {
+                    tag.textContent = (playerData.accountId || '') + ' · ' + (d.accCloudMirrorFmt || '☁️ {n} KB · {c} parts sent')
+                        .replace('{n}', (playerData.lastCloudSyncBytes / 1024).toFixed(1))
+                        .replace('{c}', playerData.lastCloudSyncChunks || 1);
+                }
+            } catch (e) {}
+        }
+        function startAccountAutoSync() {
+            if (_acc30Timer) return;
+            _acc30Timer = setInterval(() => {
+                try {
+                    if (document.visibilityState === 'hidden') { flushAccountAutoSync(); return; }
+                    const stale = !playerData.lastCloudSyncAt || (Date.now() - playerData.lastCloudSyncAt) > 45000;
+                    if (_acc30Dirty || stale) flushAccountAutoSync();
+                    refreshAccountAutoStatusUI();
+                } catch (e) {}
+            }, 15000);
+            try {
+                document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAccountAutoSync(); });
+                window.addEventListener('pagehide', () => flushAccountAutoSync());
+            } catch (e) {}
+        }
+        window.__npaAccountAuto = { flush: () => flushAccountAutoSync(), start: () => startAccountAutoSync(), isDirty: () => _acc30Dirty, running: () => !!_acc30Timer };
         function savePlayerData() {
             // Also migrate restored cloud profiles before they can be persisted again.
             try { ensureEquipmentData(); } catch (e) {}
@@ -113580,7 +114011,8 @@ function handleFinisherLogic(dt, rawDt) {
             playerData.lastActiveAt = Date.now();
             if (playerData.name) registerTakenName(playerData.name);
             registerPlayerInDirectory();
-            pruneInactiveAccounts();
+            pruneInactiveAccounts();   // 🔒 [R8Q-401p] chi dem, khong xoa
+            try { markAccountDirty(); } catch (e) {}
             try { localStorage.setItem('neon_arena_save_v1', JSON.stringify(playerData)); } catch (e) {}
             pushAccountToServer(false);
         }
@@ -131006,17 +131438,60 @@ if (typeof window !== 'undefined') {
                     && !document.getElementById('privateRoomModal').classList.contains('hidden'));
             }
 
-            function sendRoomInvite(friend) {
+            // 🧾 [R8Q-401p2] trang thai moi trong phong: _privRoom30 = ban room gan nhat
+            //   _privFoeSeenEmpty: da thay phong TRONG phe dich (=> lan dau ban vao la bao duoc)
+            //   _privFoeNotified:   da bao "DU VAO" cho id nao roi (chi bao 1 lan)
+            let _privRoom30 = null;
+            let _privFoeSeenEmpty = false;
+            let _privFoeNotified = '';
+
+            function inv30Norm(v) { try { return String(v || '').trim().replace(/^#/, '').toLowerCase(); } catch (e) { return ''; } }
+            function inv30Sides() {
+                const mySide = mpMySide === 'right' ? 'right' : 'left';
+                return { me: mySide, foe: mySide === 'left' ? 'right' : 'left' };
+            }
+            function inv30FoeOf(room) {
+                const r = room || _privRoom30;
+                const o = r && r[inv30Sides().foe];
+                return (o && o.id) ? o : null;
+            }
+            function inv30PendingOf(room) {
+                const r = room || _privRoom30;
+                const inv = (r && r.invites) || {};
+                let pick = null;
+                Object.keys(inv).forEach(k => {
+                    const e = inv[k];
+                    if (!e || !e.at) return;
+                    if (Date.now() - e.at > 10 * 60000) return;
+                    if (!pick || e.at > pick.at) pick = e;
+                });
+                return pick;
+            }
+
+            async function sendRoomInvite(friend) {
                 const fObj = resolvePlayerObj(friend);
-                if (!fObj || !fObj.accountId) { showGameToast(tUI('⚠️ Người này chưa có ID tài khoản', '⚠️ This friend has no account ID'), 'error'); return; }
-                if (!canInviteToRoom()) return;
-                const key = String(fObj.accountId).toLowerCase();
+                const d = I18N[playerData.lang] || I18N.en;
+                if (!fObj || !fObj.accountId) { showGameToast(tUI('⚠️ Người này chưa có ID tài khoản', '⚠️ This friend has no account ID'), 'error'); return false; }
+                if (!canInviteToRoom()) return false;
+                const key = inv30Norm(fObj.accountId);
+                // 1) phong 1v1: phe dich chi co DUNG 1 ghe — bam moi khi da co nguoi la sai
+                const r = await CloudMP.readRoom(mpRoomId).catch(() => null);
+                _privRoom30 = r || _privRoom30;
+                const foe = inv30FoeOf(r);
+                if (foe && inv30Norm(foe.id) !== key) {
+                    showGameToast((d.invFullFmt || '⚠️ Room is already full — cannot invite {name}').replace('{name}', fObj.name || ''), 'error');
+                    return false;
+                }
                 const last = _roomInvitesSent.get(key) || 0;
                 if (Date.now() - last < 8000) {      // one invite per friend per 8 s
                     showGameToast(tUI('⏳ Vừa mời rồi, chờ chút nhé', '⏳ Already invited, give it a moment'), 'info');
-                    return;
+                    return false;
                 }
                 _roomInvitesSent.set(key, Date.now());
+                // 2) ghi vao phong de CA HAI BEN thay duoc "minh da moi ai" + nhan dien DU VAO
+                const invites = Object.assign({}, (r && r.invites) || {});
+                invites[key] = { id: fObj.accountId, name: fObj.name || '?', at: Date.now(), exp: Date.now() + ROOM_INVITE_TTL_MS };
+                try { await CloudMP.writeRoom(mpRoomId, { invites: invites }); } catch (e) {}
                 sendInboxEvent(fObj, {
                     type: 'room_inv',
                     fromId: playerData.accountId,
@@ -131026,39 +131501,112 @@ if (typeof window !== 'undefined') {
                     code: privRoomCode,
                     exp: Date.now() + ROOM_INVITE_TTL_MS
                 });
-                showGameToast(tUI(`📨 Đã mời ${fObj.name} vào phòng`, `📨 Invited ${fObj.name} to the room`), 'success');
+                // 3) bao CHUAN: ban online thi goi duoc NGAY, ban offline thi loi moi duoc LUU
+                let live = false;
+                try { live = !!isPlayerOnlineLive(fObj); } catch (e) {}
+                showGameToast(live ? (d.invSentLiveFmt || '📨 Invited {name} (online now)').replace('{name}', fObj.name)
+                    : (d.invSentOfflineFmt || '📨 Invite stored — {name} is offline').replace('{name}', fObj.name), live ? 'success' : 'info');
+                try { renderRoomInvitePanel(await CloudMP.readRoom(mpRoomId).catch(() => null)); } catch (e) {}
+                return true;
             }
 
-            function renderRoomInvitePanel() {
-                const panel = document.getElementById('privInvitePanel');
+            function renderRoomInvitePanel(room) {
+                if (room) _privRoom30 = room;
+                const r = _privRoom30;
                 const list = document.getElementById('privInviteList');
-                const empty = document.getElementById('privInviteEmpty');
+                const selfBox = document.getElementById('privTeamSelfList');
+                const foeBox = document.getElementById('privTeamEnemyList');
+                if (!list || !selfBox || !foeBox) return 0;
+                const d = I18N[playerData.lang] || I18N.en;
+                const sides = inv30Sides();
+                const me = r && r[sides.me];
+                const foe = inv30FoeOf(r);
+                const foeJoined = !!foe;
+                const pend = inv30PendingOf(r);
+
+                // ── ben PHAI: bang 1 = PHE MINH, bang 2 = KE DIC ─────────────
+                const mk30 = (cls, name, meta, state, extraCls) => {
+                    const div = document.createElement('div');
+                    div.className = cls;
+                    div.innerHTML = '<div class="min-w-0 flex-1"><div class="font-black truncate text-[11px]">' + name +
+                        '</div><div class="text-[9px] font-bold text-slate-400 truncate">' + meta + '</div></div>' +
+                        '<span class="inv30-state text-[9px] font-black shrink-0 ' + (extraCls || '') + '">' + state + '</span>';
+                    return div;
+                };
+                const rowSelf = 'flex items-center justify-between gap-2 bg-slate-950 border border-purple-500/40 rounded-xl px-2.5 py-1.5';
+                const rowFoe = 'flex items-center justify-between gap-2 bg-slate-950 border border-rose-500/40 rounded-xl px-2.5 py-1.5';
+                selfBox.innerHTML = '';
+                selfBox.appendChild(mk30(rowSelf,
+                    '👑 ' + ((me && me.name) || playerData.name || '—'),
+                    'Elo ' + ((me && me.elo) || playerData.elo || 1000) + ' • ' + (privIsHost ? (d.hostBadge || 'Host') : (d.guestBadge || 'Guest')),
+                    d.invSelfHere || 'đang ở đây', 'text-purple-300'));
+                foeBox.innerHTML = '';
+                if (foeJoined) {
+                    const rowFoeIn = mk30(rowFoe, '👤 ' + foe.name, 'Elo ' + (foe.elo || 1000), d.invJoined || '✅ JOINED', 'text-emerald-300');
+                    rowFoeIn.classList.add('inv30-foe-joined');
+                    foeBox.appendChild(rowFoeIn);
+                } else if (pend) {
+                    const rowPend = mk30(rowFoe, '📨 ' + (pend.name || '?'), 'Elo ' + (pend.elo || 1000) + ' • ' + (d.invWaitingShort || 'đã mời'), d.invWait || '📨 Invited · waiting', 'text-amber-300');
+                    rowPend.classList.add('inv30-foe-pending');
+                    foeBox.appendChild(rowPend);
+                } else {
+                    const em = document.createElement('div');
+                    em.className = 'inv30-foe-empty text-[10px] font-bold text-slate-500 italic py-1';
+                    em.textContent = d.invEnemyEmpty || 'nobody invited yet';
+                    foeBox.appendChild(em);
+                }
+
+                // ── ben TRAI: ban be hien co + nut moi ───────────────────────
                 const hint = document.getElementById('privInviteHint');
-                if (!panel || !list) return;
-                // only the host invites, and only while waiting (room not full yet)
-                const roomFull = false;
-                panel.classList.toggle('hidden', !(privIsHost && privRoomCode) || roomFull);
-                if (panel.classList.contains('hidden')) return;
+                const empty = document.getElementById('privInviteEmpty');
+                const lock = document.getElementById('privInviteLockNote');
+                if (lock) lock.classList.toggle('hidden', privIsHost);
                 list.innerHTML = '';
-                const friends = (playerData.friends || []).filter(f => f && resolvePlayerObj(f).accountId);
-                const online = friends.filter(f => isPlayerOnlineLive(resolvePlayerObj(f)));
-                const show = (online.length ? online : friends).slice(0, 12);
-                if (hint) hint.textContent = online.length ? `${online.length} online` : '';
-                if (empty) empty.classList.toggle('hidden', show.length > 0);
-                show.forEach(f => {
-                    const fObj = resolvePlayerObj(f);
-                    const live = isPlayerOnlineLive(fObj);
+                const friends = [];
+                (playerData.friends || []).forEach(f => {
+                    let o = null;
+                    try { o = resolvePlayerObj(f); } catch (e) { o = null; }
+                    if (o && o.accountId) friends.push(o);
+                });
+                const liveOf = o => { try { return !!isPlayerOnlineLive(o); } catch (e) { return false; } };
+                friends.sort((a, b) => (liveOf(b) ? 1 : 0) - (liveOf(a) ? 1 : 0));
+                let onl = 0;
+                friends.forEach(o => onl += liveOf(o) ? 1 : 0);
+                if (hint) hint.textContent = friends.length ? (onl + '/' + friends.length + ' ●') : '';
+                if (empty) empty.classList.toggle('hidden', friends.length > 0);
+                friends.forEach(o => {
+                    const key = inv30Norm(o.accountId);
+                    const joined = foeJoined && inv30Norm(foe.id) === key;
+                    const invited = !!(r && r.invites && r.invites[key]);
+                    const live = liveOf(o);
                     const row = document.createElement('div');
-                    row.className = 'flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-xl px-2 py-1.5';
-                    row.innerHTML = `
-                        <div class="flex items-center gap-1.5 min-w-0">
-                            <span class="w-2 h-2 rounded-full shrink-0 ${live ? 'bg-emerald-400' : 'bg-slate-600'}"></span>
-                            <span class="text-[11px] font-bold text-white truncate">${fObj.name}</span>
-                        </div>
-                        <button class="inv-btn px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-black cursor-pointer shrink-0">📨</button>`;
-                    row.querySelector('.inv-btn').onclick = () => { try { audio.playClick(); } catch (e) {} sendRoomInvite(fObj); };
+                    row.className = 'inv30-frow flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-xl px-2 py-1.5';
+                    row.dataset.fid = key;
+                    // [R8Q-401p2] nut moi LUON bam duoc de bao CHUAN ly do (day/phai offline),
+                    //   khong disable im lang nhu cu
+                    const blocked = foeJoined && !joined && !invited;
+                    const stateTxt = joined ? (d.invJoined || '✅ JOINED')
+                        : invited ? (d.invWait || '📨 Invited · waiting')
+                        : blocked ? (d.invFullShort || 'room full')
+                        : live ? '' : (d.invOffline || '⚪ Offline');
+                    const stateCls = joined ? 'text-emerald-300' : (invited ? 'text-amber-300' : (blocked ? 'text-rose-300' : 'text-slate-500'));
+                    row.innerHTML = '<div class="flex items-center gap-1.5 min-w-0 flex-1">' +
+                        '<span class="w-2 h-2 rounded-full shrink-0 ' + (live ? 'bg-emerald-400' : 'bg-slate-600') + '"></span>' +
+                        '<span class="text-[11px] font-bold text-white truncate">' + (o.name || '?') + '</span>' +
+                        '<span class="inv30-fstate text-[8px] font-black shrink-0 ' + stateCls + '">' + stateTxt + '</span>' +
+                        '</div>';
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'inv-btn px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-black cursor-pointer shrink-0';
+                    b.textContent = d.invBtn || 'Invite';
+                    b.disabled = !privIsHost || invited || joined;
+                    if (b.disabled) b.className = 'inv-btn px-2 py-1 rounded-lg bg-slate-800 text-slate-500 text-[10px] font-black cursor-not-allowed shrink-0';
+                    b.onclick = () => { try { audio.playClick(); } catch (e) {} try { sendRoomInvite(o); } catch (e) {} };
+                    row.appendChild(b);
                     list.appendChild(row);
                 });
+                try { window.__npaInvitePanelCount = friends.length; } catch (e) {}
+                return friends.length;
             }
 
             // ---- receiving side ----
@@ -131134,7 +131682,11 @@ if (typeof window !== 'undefined') {
                     sent: () => Array.from(_roomInvitesSent.keys()),
                     // setters exist because privIsHost/privRoomCode are closure-scoped
                     setRoom: (isHost, code) => { privIsHost = !!isHost; privRoomCode = code || null; if (code) mpRoomId = 'priv_' + code; },
-                    state: () => ({ isHost: privIsHost, code: privRoomCode, room: mpRoomId })
+                    state: () => ({ isHost: privIsHost, code: privRoomCode, room: mpRoomId, foe: (inv30FoeOf() || {}).id || '', sawEmpty: _privFoeSeenEmpty, notified: _privFoeNotified }),
+                    render: (r) => renderRoomInvitePanel(r),
+                    paint: (r) => renderPrivateRoomUI(r),
+                    room: () => _privRoom30,
+                    send2: (f) => sendRoomInvite(f)
                 };
                 window.__npaShowRoomInvite = showRoomInviteBanner;
                 window.__npaHideRoomInvite = hideRoomInviteBanner;
@@ -131147,14 +131699,31 @@ if (typeof window !== 'undefined') {
                 return out;
             }
             function renderPrivateRoomUI(room) {
-                try { renderRoomInvitePanel(); } catch (e) {}
+                _privRoom30 = room || _privRoom30;
                 const d = I18N[playerData.lang] || I18N.en;
                 const list = document.getElementById('privRoomPlayersList');
                 const statusEl = document.getElementById('privRoomStatusText');
                 const startBtn = document.getElementById('btnStartPrivateMatch');
-                list.innerHTML = '';
+                const sides = inv30Sides();
                 const hostObj = room && room.left;
                 const guestObj = room && room.right;
+                const foe = inv30FoeOf(room);
+                // 📨 [R8Q-401p2] BAO CHUAN: chi khi tung thay ghe dich TRONG ma gio co nguoi
+                //    => day la luc ban THAT SU bat vao phong (khong phai phong da co san tu truoc)
+                try {
+                    const fid = foe ? inv30Norm(foe.id) : '';
+                    if (!fid) _privFoeSeenEmpty = true;
+                    else if (privIsHost && _privFoeSeenEmpty && _privFoeNotified !== fid) {
+                        _privFoeNotified = fid;
+                        showGameToast((d.invJoinedToastFmt || '✅ {name} joined the room').replace('{name}', foe.name || '?'), 'success');
+                        const inv = (room && room.invites) || {};
+                        if (inv[fid]) { try { CloudMP.writeRoom(mpRoomId, { invites: Object.assign({}, inv, { [fid]: Object.assign({}, inv[fid], { joined: true, joinedAt: Date.now() }) }) }); } catch (e) {} }
+                    }
+                } catch (e) {}
+                // ── trai + phai ─────────────────────────────────────────────
+                try { renderRoomInvitePanel(room); } catch (e) {}
+                // (id cu van duoc to, phong khi co debug cu)
+                list.innerHTML = '';
                 if (hostObj) {
                     const row = document.createElement('div');
                     row.className = 'flex justify-between items-center bg-slate-950 border border-purple-500/40 rounded-xl px-3 py-1.5';
@@ -131170,10 +131739,21 @@ if (typeof window !== 'undefined') {
                 if (privIsHost) {
                     startBtn.classList.remove('hidden');
                     startBtn.disabled = !guestObj;
-                    statusEl.textContent = guestObj ? tUI(`✅ ${guestObj.name} đã vào phòng!`, `✅ ${guestObj.name} joined the room!`) : (d.waitingGuestText || 'Waiting for friend...');
+                    if (guestObj) {
+                        startBtn.classList.add('ring-2', 'ring-emerald-300');
+                        statusEl.textContent = d.invReady || 'Room full — press start';
+                        statusEl.className = 'text-[11px] font-black text-emerald-300';
+                    } else {
+                        startBtn.classList.remove('ring-2', 'ring-emerald-300');
+                        const pend = inv30PendingOf(room);
+                        statusEl.textContent = pend ? (d.invWaitingFmt || 'Waiting for {name} to join...').replace('{name}', pend.name || '?')
+                            : (d.waitingGuestText || 'Waiting for friend...');
+                        statusEl.className = 'text-[11px] font-bold text-amber-300';
+                    }
                 } else {
                     startBtn.classList.add('hidden');
                     statusEl.textContent = d.waitingHostStartText || 'Waiting for host to start...';
+                    statusEl.className = 'text-[11px] font-bold text-amber-300';
                 }
             }
             function enterPrivateRoomLoop(code, isHost) {
@@ -131183,6 +131763,10 @@ if (typeof window !== 'undefined') {
                 mpMySide = isHost ? 'left' : 'right';
                 mpFriendState = 'none';
                 mpHandledEvents.clear();
+                // [R8Q-401p2] mo phong moi ⇒ quet trang trang thai moi (bao DU VAO chi 1 lan)
+                _privRoom30 = null;
+                _privFoeSeenEmpty = false;
+                _privFoeNotified = '';
                 document.getElementById('privRoomCodeDisplay').textContent = code;
                 document.getElementById('battleModeModal').classList.add('hidden');
                 document.getElementById('joinRoomCodeModal').classList.add('hidden');
@@ -131230,7 +131814,15 @@ if (typeof window !== 'undefined') {
                     picks: {}
                 });
                 enterPrivateRoomLoop(code, true);
-            };
+                // 📨 [R8Q-401p2] bao ro cho nguoi dung: bay gio moi ban o COT TRAI, ban do
+                //    se nam o COT PHAI bang "KE DIC"; khi ban vo se ghi ✅ DA VAO.
+                try {
+                    const d30 = I18N[playerData.lang] || I18N.en;
+                    showGameToast(d30.invPanelOpenTip || '📨 Invite panel open — friends on the left, they join the ENEMY side', 'info');
+                    const gl = document.getElementById('privInviteGrid');
+                    if (gl) gl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                } catch (e) {}
+            }
             document.getElementById('btnCopyRoomCode').onclick = async () => {
                 audio.playClick();
                 const code = (privRoomCode || document.getElementById('privRoomCodeDisplay').textContent || '').trim();
@@ -139942,7 +140534,6 @@ function aucSubmitCreate394() {
             function updateAuthButtonsUI() {
                 const d = I18N[playerData.lang] || I18N.en;
                 const openBtn = document.getElementById('btnOpenAccountAuth');
-                const syncBtn = document.getElementById('btnSyncNow');
                 const lOut = document.getElementById('btnAuthLogout');
                 const stTxt = document.getElementById('cloudAutoStatusText');
                 const tagEl = document.getElementById('cloudAccountTag');
@@ -139956,7 +140547,6 @@ function aucSubmitCreate394() {
                         ? 'flex-1 py-2.5 px-3 rounded-xl bg-emerald-500 text-slate-950 border-2 border-emerald-300 font-black cursor-pointer transition truncate shadow-[0_0_12px_rgba(16,185,129,0.35)]'
                         : 'flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-500 hover:from-cyan-400 hover:to-sky-400 text-slate-950 font-black cursor-pointer transition truncate';
                 }
-                if (syncBtn) syncBtn.classList.toggle('hidden', !isLogged);
                 if (lOut) lOut.classList.toggle('hidden', !isLogged);
                 if (stTxt) {
                     stTxt.textContent = isLogged
@@ -140031,41 +140621,124 @@ function aucSubmitCreate394() {
                 updateAccPasswordStrengthUI();
             }
 
-            function openAccountAuthModal() {
-                pruneInactiveAccounts();
+            let _acc30DelArm = null;
+            function renderSavedAccountsList30() {
                 const listWrap = document.getElementById('accSavedListWrap');
                 const listEl = document.getElementById('accSavedList');
-                const accEntries = Object.entries(getCloudAccountsMap()).filter(([, a]) => a && a.identifier && a.data);
-                if (listWrap && listEl) {
-                    listEl.innerHTML = '';
-                    listWrap.classList.toggle('hidden', accEntries.length === 0);
-                    accEntries.forEach(([storedKey, acc]) => {
-                        const btn = document.createElement('button');
-                        btn.type = 'button';
-                        btn.className = 'w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-left text-xs cursor-pointer transition';
-                        btn.innerHTML = `<div class="min-w-0"><div class="font-black text-white truncate">👤 ${acc.data.name || acc.identifier}</div><div class="text-[10px] text-slate-400 font-mono truncate">@${acc.identifier} • Elo ${acc.data.elo || 1000}</div></div><span class="text-cyan-300 font-black text-xs shrink-0">→</span>`;
-                        btn.onclick = () => {
-                            audio.playClick();
-                            if (playerData && playerData.authProvider !== 'GUEST' && playerData.cloudAccountKey) {
-                                savePlayerData();
-                                pushAccountToServer(true);
-                            }
-                            const targetKey = (acc.data && acc.data.cloudAccountKey) || storedKey;
-                            const freshBase = createFreshPlayerProfile(true);
-                            const clonedData = JSON.parse(JSON.stringify(acc.data || {}));
-                            playerData = { ...freshBase, ...clonedData, authProvider: acc.provider || 'ACCOUNT', authIdentifier: acc.identifier, cloudAccountKey: targetKey, lastActiveAt: Date.now() };
+                const cntEl = document.getElementById('accSavedCount');
+                if (!listWrap || !listEl) return 0;
+                const d = I18N[playerData.lang] || I18N.en;
+                // 🔒 [R8Q-401p] co bao nhieu tai khoan da luu thi hien bay nhieu:
+                //    khong slice, khong prune. Thu tu: moi nhat len dau; cung luc thi
+                //    tai khoan dang dung len truoc, roi theo ten (kha doi noi dien).
+                const currentKey = playerData && playerData.cloudAccountKey ? playerData.cloudAccountKey : null;
+                const accEntries = Object.entries(getCloudAccountsMap())
+                    .filter(([, a]) => a && a.identifier && a.data)
+                    .sort((A, B) => (((B[1] && B[1].lastActiveAt) || 0) - ((A[1] && A[1].lastActiveAt) || 0))
+                        || ((A[0] === currentKey ? 1 : 0) < (B[0] === currentKey ? 1 : 0) ? 1 : -1)
+                        || (A[0] < B[0] ? -1 : 1));
+                listEl.innerHTML = '';
+                listWrap.classList.toggle('hidden', accEntries.length === 0);
+                if (cntEl) {
+                    cntEl.textContent = (d.accSavedCountFmt || '{n} accounts saved on this device · never auto-deleted').replace('{n}', accEntries.length);
+                    cntEl.classList.toggle('hidden', accEntries.length === 0);
+                }
+                accEntries.forEach(([storedKey, acc]) => {
+                    const isCur = currentKey && ((acc.data && acc.data.cloudAccountKey) || storedKey) === currentKey;
+                    const row = document.createElement('div');
+                    row.className = 'w-full flex items-center justify-between gap-1.5 px-3 py-2 rounded-xl bg-slate-900 border text-left transition ' +
+                        (isCur ? 'border-emerald-400/60' : 'border-slate-700 hover:bg-slate-800');
+                    row.dataset.accKey = storedKey;
+                    const lastMs = acc.lastActiveAt || (acc.data && acc.data.lastActiveAt) || 0;
+                    const agoTxt = lastMs ? Math.max(0, Math.round((Date.now() - lastMs) / 60000)) + 'p' : '—';
+                    const info = document.createElement('div');
+                    info.className = 'min-w-0 flex-1';
+                    info.innerHTML = '<div class="font-black text-white truncate">👤 ' + (acc.data.name || acc.identifier) + (isCur ? ' · ✓' : '') + '</div>' +
+                        '<div class="text-[10px] text-slate-400 font-mono truncate">@' + acc.identifier + ' • Elo ' + (acc.data.elo || 1000) + ' • ' + agoTxt + '</div>';
+                    row.appendChild(info);
+                    const go = document.createElement('button');
+                    go.type = 'button';
+                    go.className = 'acc30-go px-2 py-1 rounded-lg bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-cyan-300 text-[11px] font-black cursor-pointer shrink-0';
+                    go.textContent = '→';
+                    go.title = acc.data.name || acc.identifier;
+                    go.onclick = () => {
+                        audio.playClick();
+                        if (playerData && playerData.authProvider !== 'GUEST' && playerData.cloudAccountKey) {
                             savePlayerData();
                             pushAccountToServer(true);
-                            updateLobbyUI();
-                            if (typeof updateMpLoginGateUI === 'function') updateMpLoginGateUI();
-                            if (!document.getElementById('profileModal').classList.contains('hidden')) { renderProfileModal(); renderProfileCollection(); renderProfileStats(); }
-                            const d = I18N[playerData.lang] || I18N.en;
-                            showGameToast((d.oauthRestoredFmt || '☁️ Restored all progress for {name}!').replace('{name}', playerData.name), 'success');
-                            document.getElementById('accountAuthModal').classList.add('hidden');
+                        }
+                        const targetKey = (acc.data && acc.data.cloudAccountKey) || storedKey;
+                        const freshBase = createFreshPlayerProfile(true);
+                        const clonedData = JSON.parse(JSON.stringify(acc.data || {}));
+                        playerData = { ...freshBase, ...clonedData, authProvider: acc.provider || 'ACCOUNT', authIdentifier: acc.identifier, cloudAccountKey: targetKey, lastActiveAt: Date.now() };
+                        savePlayerData();
+                        pushAccountToServer(true);
+                        updateLobbyUI();
+                        if (typeof updateMpLoginGateUI === 'function') updateMpLoginGateUI();
+                        if (!document.getElementById('profileModal').classList.contains('hidden')) { renderProfileModal(); renderProfileCollection(); renderProfileStats(); }
+                        showGameToast((d.oauthRestoredFmt || '☁️ Restored all progress for {name}!').replace('{name}', playerData.name), 'success');
+                        document.getElementById('accountAuthModal').classList.add('hidden');
+                    };
+                    row.appendChild(go);
+                    const del = document.createElement('button');
+                    del.type = 'button';
+                    del.className = 'acc30-del px-2 py-1 rounded-lg bg-slate-800 hover:bg-rose-600 text-rose-300 hover:text-white text-[11px] font-black cursor-pointer shrink-0';
+                    del.title = d.accDelBtnTitle || 'Delete from this device';
+                    if (_acc30DelArm === storedKey && !isCur) {
+                        // xac nhan 2 buoc: bam 🗑 → hoi "Xoa {name}?" → [Xoa] [Giu]
+                        del.textContent = '⚠️';
+                        const ask = document.createElement('span');
+                        ask.className = 'acc30-ask text-[10px] font-black text-rose-300 px-1 shrink-0';
+                        ask.textContent = (d.accDelAskFmt || 'Delete {name} from this device?').replace('{name}', acc.data.name || acc.identifier);
+                        const yes = document.createElement('button');
+                        yes.type = 'button';
+                        yes.className = 'acc30-delyes px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-black cursor-pointer shrink-0';
+                        yes.textContent = d.accDelYes || 'Delete';
+                        yes.onclick = () => {
+                            audio.playClick();
+                            const nm = acc.data.name || acc.identifier;
+                            const ok = forgetSavedAccountOnDevice(storedKey);
+                            _acc30DelArm = null;
+                            renderSavedAccountsList30();
+                            showGameToast(ok ? (d.accDelDoneFmt || '🗑 Removed {name} from this device — still on the cloud').replace('{name}', nm)
+                                : (d.accDelNo || 'Keep'), ok ? 'info' : 'error');
                         };
-                        listEl.appendChild(btn);
-                    });
+                        const no = document.createElement('button');
+                        no.type = 'button';
+                        no.className = 'acc30-delno px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-[10px] font-black cursor-pointer shrink-0';
+                        no.textContent = d.accDelNo || 'Keep';
+                        no.onclick = () => { audio.playClick(); _acc30DelArm = null; renderSavedAccountsList30(); };
+                        row.appendChild(del);
+                        row.insertBefore(ask, del);
+                        row.insertBefore(yes, del);
+                        row.insertBefore(no, del);
+                        listEl.appendChild(row);
+                        return;
+                    } else {
+                        del.textContent = isCur ? '🔒' : '🗑';
+                        del.disabled = !!isCur;
+                        if (isCur) del.className = 'acc30-del px-2 py-1 rounded-lg bg-slate-900 text-slate-600 text-[11px] cursor-not-allowed shrink-0';
+                        else del.onclick = () => { audio.playClick(); _acc30DelArm = storedKey; renderSavedAccountsList30(); };
+                    }
+                    row.appendChild(del);
+                    listEl.appendChild(row);
+                });
+                return accEntries.length;
+            }
+
+            function openAccountAuthModal() {
+                // 🔒 [R8Q-401p] KHONG goi pruneInactiveAccounts() nua — mo bang la mat tai khoan cu
+                _acc30DelArm = null;
+                const listWrap = document.getElementById('accSavedListWrap');
+                const cntEl = document.getElementById('accSavedCount');
+                renderSavedAccountsList30();
+                const hint30 = document.getElementById('accNeverDelHint');
+                if (hint30) {
+                    const d = I18N[playerData.lang] || I18N.en;
+                    hint30.textContent = d.accNeverDelHint || '🔒 This device keeps every account — they only go if you tap 🗑';
+                    hint30.classList.remove('hidden');
                 }
+                if (listWrap) listWrap.dataset.count30 = String(listWrap.childElementCount);
                 document.getElementById('accUsernameInput').value = '';
                 const pInpEl = document.getElementById('accPasswordInput');
                 pInpEl.value = '';
@@ -140209,13 +140882,8 @@ function aucSubmitCreate394() {
                 if (eyeOpen) eyeOpen.classList.toggle('hidden', show);
                 if (eyeClosed) eyeClosed.classList.toggle('hidden', !show);
             };
-            document.getElementById('btnSyncNow').onclick = () => {
-                audio.playClick();
-                savePlayerData();
-                pushAccountToServer(true);
-                const d = I18N[playerData.lang] || I18N.en;
-                showGameToast(d.accSyncDone || '☁️ 100% progress synced to server!', 'success');
-            };
+            // [R8Q-401q] Nút “Đồng bộ” đã gỡ hẳn: savePlayerData() tự đánh dấu bẩn và đẩy
+            //   lên máy chủ sau 0,9 s, kèm nhịp tim 15 s và khi ẩn trang — xem markAccountDirty.
             document.getElementById('btnAuthLogout').onclick = () => {
                 audio.playClick();
                 savePlayerData();
@@ -140231,6 +140899,7 @@ function aucSubmitCreate394() {
                 showGameToast(d.oauthLoggedOutMsg || 'Signed out to Guest mode.', 'info');
             };
             updateAuthButtonsUI();
+            try { startAccountAutoSync(); refreshAccountAutoStatusUI(); } catch (e) {}   // ⚡ [R8Q-401p]
 
             // Chat (Global & Private Friend Chat)
             const _chatInp = document.getElementById('chatInput');
@@ -140551,7 +141220,7 @@ function aucSubmitCreate394() {
                         { h: "👥 Bạn Bè & Chat Riêng", b: "Thêm bạn bằng tên chính xác hoặc ID #NPA-xxxxxx. Chấm xanh = đang online (cập nhật mỗi 15s), chấm xám = offline. Bấm 💬 để chat riêng — tin nhắn được gửi qua cloud." },
                         { h: "📬 Hòm Thư", b: "Nhận quà hệ thống, thông báo cập nhật và lời mời kết bạn. Nhớ bấm “Nhận tất cả” để không bỏ lỡ 🪙/🎟️/🎨." },
                         { h: "🔑 Giftcode", b: "Vào Cài Đặt → nhập giftcode (ví dụ VIP2026) để nhận thưởng. Mỗi mã chỉ dùng được một lần cho mỗi tài khoản." },
-                        { h: "☁️ Tài Khoản Cloud", b: "Đăng nhập để đồng bộ tiến trình, điểm, bóng và skin. Bấm “Đồng bộ ngay” ngay sau khi chơi để sao lưu." }
+                        { h: "☁️ Tài Khoản Cloud", b: "Đăng nhập để đồng bộ tiến trình, điểm, bóng và skin. Máy tự lưu và tự đồng bộ — không cần bấm nút nào." }
                     ]
                 },
                 en: {
@@ -140575,7 +141244,7 @@ function aucSubmitCreate394() {
                         { h: "👥 Friends & Private Chat", b: "Add friends by exact name or ID #NPA-xxxxxx. Green dot = online (refreshed every 15s), grey dot = offline. Tap 💬 for private chat — messages travel through the cloud." },
                         { h: "📬 Mailbox", b: "Collect system gifts, update notes and friend request alerts. Hit “Claim All” so you never miss 🪙/🎟️/🎨." },
                         { h: "🔑 Giftcode", b: "Open Settings and enter a giftcode (for example VIP2026) to claim rewards. Each code can be used once per account." },
-                        { h: "☁️ Cloud Account", b: "Sign in to sync your progress, score, balls and skins. Hit “Sync now” right after playing to keep a backup." }
+                        { h: "☁️ Cloud Account", b: "Sign in to sync your progress, score, balls and skins. The game saves and syncs by itself — no button to press." }
                     ]
                 },
                 ja: {
@@ -140599,7 +141268,7 @@ function aucSubmitCreate394() {
                         { h: "👥 フレンドと個別チャット", b: "正確な名前またはID「#NPA-xxxxxx」でフレンドを追加。緑の点＝オンライン（15秒ごとに更新）、灰＝オフライン。💬を押すと個別チャット — メッセージはクラウド経由です。" },
                         { h: "📬 受信箱", b: "システムからの贈り物、更新のお知らせ、フレンド申請を確認できます。「すべて受け取る」を押して🪙/🎟️/🎨を取り逃がさないでください。" },
                         { h: "🔑 ギフトコード", b: "設定を開いてギフトコード（例：VIP2026）を入力すると報酬を獲得。1コードにつきアカウント1回までです。" },
-                        { h: "☁️ クラウドアカウント", b: "ログインして進捗・スコア・ボール・スキンを同期。プレイ後はすぐ「今すぐ同期」を押してバックアップしましょう。" }
+                        { h: "☁️ クラウドアカウント", b: "ログインすると進捗・スコア・ボール・スキンが同期します。自動で保存・同期されるので、ボタンを押す必要はありません。" }
                     ]
                 },
                 ko: {
@@ -140623,7 +141292,7 @@ function aucSubmitCreate394() {
                         { h: "👥 친구 & 개인 채팅", b: "정확한 이름 또는 ID #NPA-xxxxxx로 친구를 추가하세요. 초록 점 = 온라인(15초마다 갱신), 회색 = 오프라인. 💬를 누르면 개인 채팅 — 메시지는 클라우드를 통해 전송됩니다." },
                         { h: "📬 수신함", b: "시스템 선물, 업데이트 안내, 친구 초대 알림을 확인하세요. “모두 받기”를 눌러 🪙/🎟️/🎨를 놓치지 마세요." },
                         { h: "🔑 기프트코드", b: "설정에서 기프트코드(예: VIP2026)를 입력하면 보상을 받습니다. 코드는 계정당 1회만 사용 가능합니다." },
-                        { h: "☁️ 클라우드 계정", b: "로그인하여 진행률·점수·볼·스킨을 동기화하세요. 플레이 직후 “지금 동기화”를 눌러 백업하십시오." }
+                        { h: "☁️ 클라우드 계정", b: "로그인하면 진행률·점수·볼·스킨이 동기화됩니다. 자동으로 저장하고 동기화하므로 버튼을 누를 필요가 없습니다." }
                     ]
                 },
                 zh: {
@@ -140647,7 +141316,7 @@ function aucSubmitCreate394() {
                         { h: "👥 好友与私聊", b: "通过准确的名字或 ID #NPA-xxxxxx 添加好友。绿点 = 在线（每 15 秒刷新），灰点 = 离线。点击 💬 私聊 —— 消息经由云端发送。" },
                         { h: "📬 收件箱", b: "领取系统礼物、更新公告与好友申请提醒。记得点击“全部领取”，别错过 🪙/🎟️/🎨。" },
                         { h: "🔑 兑换码", b: "进入设置输入兑换码（例如 VIP2026）领取奖励。每个码每个账号只能使用一次。" },
-                        { h: "☁️ 云端账号", b: "登录以同步进度、积分、球与皮肤。玩完后请立即点击“立即同步”进行备份。" }
+                        { h: "☁️ 云端账号", b: "登录即可同步进度、积分、球与皮肤。游戏会自动保存并同步——无需点击任何按钮。" }
                     ]
                 },
                 es: {
@@ -140671,7 +141340,7 @@ function aucSubmitCreate394() {
                         { h: "👥 Amigos y Chat Privado", b: "Añade amigos con el nombre exacto o el ID #NPA-xxxxxx. Punto verde = en línea (actualiza cada 15 s), gris = desconectado. Pulsa 💬 para chatear en privado — los mensajes viajan por la nube." },
                         { h: "📬 Buzón", b: "Recibe regalos del sistema, avisos de actualización y solicitudes de amistad. Pulsa “Reclamar todo” para no perder 🪙/🎟️/🎨." },
                         { h: "🔑 Código de Regalo", b: "En Ajustes introduce un código (por ejemplo VIP2026) para reclamar premios. Cada código vale una sola vez por cuenta." },
-                        { h: "☁️ Cuenta en la Nube", b: "Inicia sesión para sincronizar progreso, puntos, bolas y skins. Pulsa “Sincronizar ahora” justo después de jugar para guardar una copia." }
+                        { h: "☁️ Cuenta en la Nube", b: "Inicia sesión para sincronizar progreso, puntos, bolas y skins. El juego guarda y sincroniza solo: no hay que pulsar nada." }
                     ]
                 },
                 fr: {
@@ -140695,7 +141364,7 @@ function aucSubmitCreate394() {
                         { h: "👥 Amis & Chat Privé", b: "Ajoutez un ami avec le nom exact ou l'ID #NPA-xxxxxx. Point vert = en ligne (actualisé toutes les 15 s), gris = hors ligne. Appuyez sur 💬 pour discuter en privé — les messages passent par le cloud." },
                         { h: "📬 Boîte de Réception", b: "Récupérez les cadeaux du système, les annonces et les demandes d'amitié. Cliquez sur « Tout réclamer » pour ne rien manquer en 🪙/🎟️/🎨." },
                         { h: "🔑 Code Cadeau", b: "Dans les Paramètres, saisissez un code (ex. VIP2026) pour réclamer vos récompenses. Un code ne s'utilise qu'une fois par compte." },
-                        { h: "☁️ Compte Cloud", b: "Connectez-vous pour synchroniser progression, points, balles et skins. Cliquez sur « Synchroniser » juste après la partie pour sauvegarder." }
+                        { h: "☁️ Compte Cloud", b: "Connectez-vous pour synchroniser progression, points, balles et skins. La sauvegarde et la synchronisation sont automatiques : aucun bouton à presser." }
                     ]
                 },
                 de: {
@@ -140719,7 +141388,7 @@ function aucSubmitCreate394() {
                         { h: "👥 Freunde & Privatchat", b: "Freunde mit exaktem Namen oder ID #NPA-xxxxxx hinzufügen. Grüner Punkt = online (alle 15 s aktualisiert), grau = offline. Tippe 💬 für Privatchat — die Nachrichten laufen über die Cloud." },
                         { h: "📬 Postfach", b: "Systemgeschenke, Update-News und Freundschaftsanfragen abholen. Klicke „Alle abholen“, damit du kein 🪙/🎟️/🎨 verpasst." },
                         { h: "🔑 Giftcode", b: "In den Einstellungen einen Code eingeben (z. B. VIP2026) und Belohnung kassieren. Jeder Code ist pro Account einmal nutzbar." },
-                        { h: "☁️ Cloud-Konto", b: "Melde dich an, um Fortschritt, Punkte, Bälle und Skins zu synchronisieren. Klicke direkt nach dem Spiel auf „Jetzt synchronisieren“, um zu sichern." }
+                        { h: "☁️ Cloud-Konto", b: "Melde dich an, um Fortschritt, Punkte, Bälle und Skins zu synchronisieren. Das Spiel speichert und synchronisiert von allein – kein Knopf nötig." }
                     ]
                 },
                 pt: {
@@ -140743,7 +141412,7 @@ function aucSubmitCreate394() {
                         { h: "👥 Amigos e Chat Privado", b: "Adicione amigos pelo nome exato ou ID #NPA-xxxxxx. Ponto verde = online (atualiza a cada 15 s), cinza = offline. Toque em 💬 para conversar em privado — as mensagens passam pela nuvem." },
                         { h: "📬 Caixa de Correio", b: "Receba presentes do sistema, avisos de atualização e convites de amizade. Clique em “Resgatar tudo” para não perder 🪙/🎟️/🎨." },
                         { h: "🔑 Giftcode", b: "Em Configurações, digite um giftcode (ex.: VIP2026) para resgatar. Cada código vale uma vez por conta." },
-                        { h: "☁️ Conta na Nuvem", b: "Faça login para sincronizar progresso, pontos, bolas e skins. Clique em “Sincronizar agora” logo depois de jogar para salvar." }
+                        { h: "☁️ Conta na Nuvem", b: "Faça login para sincronizar progresso, pontos, bolas e skins. O jogo salva e sincroniza sozinho — não é preciso apertar botão." }
                     ]
                 },
                 ru: {
@@ -140767,7 +141436,7 @@ function aucSubmitCreate394() {
                         { h: "👥 Друзья и личный чат", b: "Добавляйте друзей по точному имени или ID #NPA-xxxxxx. Зелёная точка — в сети (обновление каждые 15 с), серая — не в сети. Нажмите 💬 для личного чата — сообщения идут через облако." },
                         { h: "📬 Почта", b: "Забирайте подарки системы, новости обновлений и заявки в друзья. Жмите «Забрать всё», чтобы не пропустить 🪙/🎟️/🎨." },
                         { h: "🔑 Промокод", b: "В настройках введите промокод (например VIP2026) и получите награду. Один код — один раз на аккаунт." },
-                        { h: "☁️ Облачный аккаунт", b: "Войдите, чтобы синхронизировать прогресс, очки, шары и скины. После боя сразу жмите «Синхронизировать сейчас» для резервной копии." }
+                        { h: "☁️ Облачный аккаунт", b: "Войдите, чтобы синхронизировать прогресс, очки, шары и скины. Игра сохраняет и синхронизирует сама — нажимать ничего не нужно." }
                     ]
                 },
                 th: {
@@ -140791,7 +141460,7 @@ function aucSubmitCreate394() {
                         { h: "👥 เพื่อนและแชตส่วนตัว", b: "เพิ่มเพื่อนด้วยชื่อที่ตรงเป๊ะหรือ ID #NPA-xxxxxx จุดเขียว = ออนไลน์ (อัปเดตทุก 15 วิ) จุดเทา = ออฟไลน์ แตะ 💬 เพื่อคุยส่วนตัว — ข้อความส่งผ่านคลาวด์" },
                         { h: "📬 กล่องจดหมาย", b: "รับของขวัญจากระบบ แจ้งเตือนอัปเดต และคำขอเป็นเพื่อน กด “รับทั้งหมด” เพื่อไม่พลาด 🪙/🎟️/🎨" },
                         { h: "🔑 Giftcode", b: "ไปที่ตั้งค่า แล้วกรอกโค้ด (เช่น VIP2026) เพื่อรับรางวัล หนึ่งโค้ดใช้ได้ครั้งเดียวต่อแอคเคาต์" },
-                        { h: "☁️ บัญชีคลาวด์", b: "เข้าสู่ระบบเพื่อซิงก์ความคืบหน้า คะแนน บอล และสกิน กด “ซิงก์ทันที” หลังเล่นเสร็จเพื่อสำรองข้อมูล" }
+                        { h: "☁️ บัญชีคลาวด์", b: "เข้าสู่ระบบเพื่อซิงก์ความคืบหน้า คะแนน บอล และสกิน เกมบันทึกและซิงก์ให้อัตโนมัติ ไม่ต้องกดปุ่มใด ๆ" }
                     ]
                 },
                 id: {
@@ -140815,7 +141484,7 @@ function aucSubmitCreate394() {
                         { h: "👥 Teman & Chat Privat", b: "Tambah teman dengan nama persis atau ID #NPA-xxxxxx. Titik hijau = online (diperbarui tiap 15 detik), abu-abu = offline. Tekan 💬 untuk chat privat — pesan dikirim lewat cloud." },
                         { h: "📬 Kotak Masuk", b: "Ambil hadiah sistem, info pembaruan, dan undangan berteman. Tekan “Ambil Semua” agar tidak ketinggalan 🪙/🎟️/🎨." },
                         { h: "🔑 Kode Hadiah", b: "Buka Pengaturan lalu masukkan kode (mis. VIP2026) untuk klaim. Satu kode hanya sekali per akun." },
-                        { h: "☁️ Akun Cloud", b: "Masuk untuk menyinkronkan progres, poin, bola, dan skin. Tekan “Sinkron sekarang” segera setelah main untuk mencadangkan." }
+                        { h: "☁️ Akun Cloud", b: "Masuk untuk menyinkronkan progres, poin, bola, dan skin. Game menyimpan dan menyinkronkan sendiri — tanpa perlu menekan tombol." }
                     ]
                 },
                 ar: {
@@ -140839,7 +141508,7 @@ function aucSubmitCreate394() {
                         { h: "👥 الأصدقاء والدردشة الخاصة", b: "أضف أصدقاء بالاسم الدقيق أو المعرّف #NPA-xxxxxx. النقطة الخضراء = متصل (تُحدَّث كل 15 ثانية)، والرمادية = غير متصل. اضغط 💬 للدردشة الخاصة — تصل الرسائل عبر السحابة." },
                         { h: "📬 صندوق البريد", b: "استلم هدايا النظام وإشعارات التحديث وطلبات الصداقة. اضغط «استلام الكل» حتى لا تفوتك 🪙/🎟️/🎨." },
                         { h: "🔑 رمز الهدية", b: "من الإعدادات أدخل رمز الهدية (مثل VIP2026) للحصول على المكافأة. كل رمز يُستخدم مرة واحدة لكل حساب." },
-                        { h: "☁️ الحساب السحابي", b: "سجّل الدخول لمزامنة التقدّم والنقاط والكرات والأشكال. اضغط «مزامنة الآن» فور انتهاء اللعب لحفظ نسخة احتياطية." }
+                        { h: "☁️ الحساب السحابي", b: "سجّل الدخول لمزامنة التقدّم والنقاط والكرات والأشكال. اللعبة تحفظ ويزامن بنفسها — لا حاجة لضغط أي زر." }
                     ]
                 }
             };
@@ -141737,6 +142406,6 @@ function aucSubmitCreate394() {
         <button type="button" class="sk-slot" data-slot="2" aria-label="skill 3"><span class="sk-icon">💨</span><span class="sk-sweep"></span><span class="sk-cd"></span><span class="sk-key">R</span></button>
         <button type="button" class="sk-slot" data-slot="3" aria-label="skill 4"><span class="sk-icon">✨</span><span class="sk-sweep"></span><span class="sk-cd"></span><span class="sk-key">F</span></button>
         <button type="button" class="sk-slot" data-slot="4" aria-label="skill 5"><span class="sk-icon">🌟</span><span class="sk-sweep"></span><span class="sk-cd"></span><span class="sk-key">G</span></button>
-    </div><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a7059b2c5d1a411b',t:'MTc5ODM0NTk5Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a7059b2c5d1a411b',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+    </div><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70665fe69920ac0',t:'MTc5ODM1NDMwMw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70665fe69920ac0',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
