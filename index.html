@@ -7555,6 +7555,12 @@ window.mgTextOnly = window.mgTextOnly || function (e) { return e.children.length
         //    · 15 s of no input  -> forfeit (was 10 s, which felt far too harsh mid-fight).
         const AFK_WARN_SEC = 10;
         const AFK_LOSE_SEC = 15;
+        // ⛓️ [R8Q-419] Đứng im 15s KHÔNG CÒN bị xử thua. Thân bóng được chính AI của game
+        //    cầm thay (vẫn di chuyển, vẫn ra chiêu, trận vẫn có kết quả thật trên sân).
+        //    Người chơi động tay bất kỳ ⇒ giành lại quyền điều khiển NGAY.
+        //    Về trong 60s ⇒ phạt GIẢM NHẸ (mức thường). Không về ⇒ thua ×2 điểm, thắng 0 điểm.
+        const AFK_TAKEOVER_SEC = 15;   // đồng hồ tính từ HIỆU LỆNH bắt đầu (AFKL.armedAt)
+        const AFK_BACKFREE_SEC = 60;   // cửa sổ 'về kịp thì nhẹ tội'
         function afkArm() {
             // called from the exact moment gameState becomes PLAYING
             AFKL.lastInputAt = Date.now();
@@ -7577,7 +7583,8 @@ window.mgTextOnly = window.mgTextOnly || function (e) { return e.children.length
             remoteLastInputAt: 0,
             remoteWarned: false,
             remoteEnded: false,
-            moving: false
+            moving: false,
+            aiTakeover: false, takeoverAt: 0, aiEver: false, penalty: 'none', remoteAi: false
         };
         function afkMatchLive() {
             // [AFK-FIX] `mpMatchEnded` alone is not enough: the flag is reset later than gameState,
@@ -7597,6 +7604,29 @@ window.mgTextOnly = window.mgTextOnly || function (e) { return e.children.length
                 AFKL.warned = false;
                 afkHideBanner('local');
             }
+            // ⛓️ [R8Q-419] người chơi động tay ⇒ NHƯỜNG LẠI NGAY, AI ngừng cầm thay.
+            //    "Đếm tới 1 phút mà vẫn vào điều khiển thì không đếm nữa, giảm nhẹ luật."
+            if (AFKL.aiTakeover) {
+                const held419 = (Date.now() - (AFKL.takeoverAt || Date.now())) / 1000;
+                AFKL.aiTakeover = false;
+                AFKL.aiEver = true;
+                if (held419 <= AFK_BACKFREE_SEC) AFKL.penalty = 'soft';   // về kịp ⇒ phạt mức thường
+                try {
+                    showGameToast(held419 <= AFK_BACKFREE_SEC
+                        ? tUI('🎮 Đã giành lại quyền điều khiển — luật phạt được giảm nhẹ.',
+                                '🎮 Control regained — penalty softened.')
+                        : tUI('🎮 Đã giành lại quyền điều khiển (đã quá 60s AFK ⇒ vẫn giữ mức phạt nặng).',
+                                '🎮 Control regained (past the 60s grace, penalty stays hard).')
+                        , 'success');
+                    afkHideBanner('local');
+                } catch (e) { }
+                try {
+                    if (mpRoomId && typeof CloudMP !== 'undefined') {
+                        const pg419 = {}; pg419['afkOff_' + mpMySide] = Date.now();
+                        CloudMP.writeRoom(mpRoomId, pg419).catch(() => { });
+                    }
+                } catch (e) { }
+            }
         }
         function afkTouchRemote() {
             AFKL.remoteLastInputAt = Date.now();
@@ -7614,8 +7644,11 @@ window.mgTextOnly = window.mgTextOnly || function (e) { return e.children.length
             AFKL.remoteLastInputAt = now;
             AFKL.remoteWarned = false;
             AFKL.remoteEnded = false;
+            AFKL.remoteAi = false;
+            AFKL.aiTakeover = false;      // [R8Q-419] hiệp mới ⇒ người chơi điều khiển lại
             AFKL.moving = false;
-            try { afkHideBanner('local'); afkHideBanner('remote'); } catch (e) {}
+            // aiEver / penalty là vết cắt của CẢ TRẬN, không xoá mỗi hiệp (để phạt đúng người).
+            try { afkHideBanner('local'); afkHideBanner('remote'); } catch (e) { }
         }
         window.afkReset = afkReset;
         window.afkTouchLocal = afkTouchLocal;
@@ -7674,45 +7707,51 @@ window.mgTextOnly = window.mgTextOnly || function (e) { return e.children.length
             const lvl = (typeof controlFocusBall === 'function') ? controlFocusBall() : null;
             if (lvl && (lvl.isDead || lvl.isVanished)) return;   // dead balls are not AFK
 
-            if (!AFKL.ended && idle >= AFK_LOSE_SEC && !AFKL.moving) {
-                AFKL.ended = true;
-                // the local player is the one who stood still -> they lose
+            if (!AFKL.aiTakeover && idle >= AFK_TAKEOVER_SEC && !AFKL.moving) {
+                // ⛓️ [R8Q-419] THAY vì endMultiplayerMatch(false): AI của game cầm thân bóng,
+                //    trận tiếp diễn tới khi có kết quả thật trên sân.
+                AFKL.aiTakeover = true;
+                AFKL.takeoverAt = Date.now();
+                AFKL.aiEver = true;
+                AFKL.penalty = 'hard';
                 try {
-                    if (mpRoomId) {
-                        const fPayload = { forfeit: mpMySide, closed: true, updatedAt: Date.now(), afk: true };
-                        try { CloudMP.writeRoom(mpRoomId, fPayload).catch(() => {}); } catch (e) {}
+                    if (mpRoomId && typeof CloudMP !== 'undefined') {
+                        const pg419 = {}; pg419['afk_' + mpMySide] = { at: Date.now(), ai: true };
+                        CloudMP.writeRoom(mpRoomId, pg419).catch(() => { });
                     }
-                } catch (e) {}
+                } catch (e) { }
                 try {
-                    showGameToast(tUI('⏱️ Bạn đứng im quá 10s — xử thua (AFK).', '⏱️ Idle for 10s — you forfeit (AFK).'), 'error');
-                } catch (e) {}
-                try { endMultiplayerMatch(false, tUI('Đứng im quá 10 giây (AFK) — xử thua', 'Idle for 10 seconds (AFK) — forfeit')); } catch (e) {}
+                    showGameToast(tUI('🤖 Bạn đứng im quá ' + AFK_TAKEOVER_SEC + 's — AI đang điều khiển thay. Động tay để giành lại (60s).',
+                            '🤖 Idle for ' + AFK_TAKEOVER_SEC + 's — AI is driving your ball. Any input takes control back (60s).'), 'error');
+                } catch (e) { }
+                afkShowBanner('local', tUI('🤖 AI ĐANG ĐIỀU KHIỂN THAY — chạm/phím bất kỳ để giành lại trong 60s',
+                                           '🤖 AI IS DRIVING YOUR BALL — any input takes it back within 60s'), true);
                 return;
             }
-            if (!AFKL.warned && idle >= AFK_WARN_SEC) {
+            if (!AFKL.aiTakeover && idle >= AFK_WARN_SEC) {
+                // [R8Q-419] biển báo nói ĐÚNG điều sắp xảy ra (AI cầm thay), không doạ "nữa là thua".
                 AFKL.warned = true;
-                const paused = (typeof isMatchPaused !== 'undefined' && isMatchPaused);
-                afkShowBanner('local', paused
-                    ? tUI(`⏸️ Đang tạm dừng — ${afkCountdownText(AFK_LOSE_SEC - idle)}s nữa là xử thua`,
-                           `⏸️ Paused — ${afkCountdownText(AFK_LOSE_SEC - idle)}s to forfeit`)
-                    : tUI(`⚠️ Nghi ngờ AFK — đứng im ${afkCountdownText(AFK_LOSE_SEC - idle)}s nữa là thua`,
-                           `⚠️ Suspected AFK — ${afkCountdownText(AFK_LOSE_SEC - idle)}s of idle left`), false);
-            } else if (AFKL.warned && !AFKL.ended) {
-                afkShowBanner('local', tUI(`⚠️ Nghi ngờ AFK — đứng im ${afkCountdownText(AFK_LOSE_SEC - idle)}s nữa là thua`,
-                                           `⚠️ Suspected AFK — ${afkCountdownText(AFK_LOSE_SEC - idle)}s of idle left`), idle > AFK_LOSE_SEC - 3);
+                afkShowBanner('local', tUI('⚠️ Đang đứng im — ' + afkCountdownText(AFK_TAKEOVER_SEC - idle) + 's nữa AI sẽ cầm thay bóng của bạn',
+                                           '⚠️ Idle — ' + afkCountdownText(AFK_TAKEOVER_SEC - idle) + 's until the AI drives your ball'), false);
+            } else if (!AFKL.aiTakeover && AFKL.warned) {
+                afkShowBanner('local', tUI('⚠️ Đang đứng im — ' + afkCountdownText(AFK_TAKEOVER_SEC - idle) + 's nữa AI sẽ cầm thay',
+                                           '⚠️ Idle — ' + afkCountdownText(AFK_TAKEOVER_SEC - idle) + 's until AI takeover'), idle > AFK_TAKEOVER_SEC - 3);
             }
 
             // --- the opponent: judged from the freshness of their own input packets ---
             if (!AFKL.remoteEnded && AFKL.remoteLastInputAt) {
                 const rIdle = (now - AFKL.remoteLastInputAt) / 1000;
-                if (rIdle >= AFK_LOSE_SEC) {
+                if (rIdle >= AFK_TAKEOVER_SEC) {
+                    // [R8Q-419] đối thủ đứng im ⇒ bên kia bị AI cầm thay; trận VẪN CHẠY TIẾP,
+                    //    không "bạn thắng" nữa — muốn thắng phải thắng trên sân.
                     AFKL.remoteEnded = true;
+                    AFKL.remoteAi = true;
                     try {
-                        showGameToast(tUI(`⏱️ ${mpCurrentOpponent || 'Đối thủ'} đứng im quá 10s — bạn thắng!`,
-                                          `⏱️ ${mpCurrentOpponent || 'Opponent'} idle for 10s — you win!`), 'success');
-                    } catch (e) {}
-                    try { endMultiplayerMatch(true, tUI('Đối thủ đứng im quá 10 giây (AFK) — bạn thắng', 'Opponent idle for 10 seconds (AFK) — you win')); } catch (e) {}
-                    return;
+                        showGameToast(tUI('🤖 ' + (mpCurrentOpponent || 'Đối thủ') + ' đứng im — bên kia đang để AI điều khiển.',
+                                           '🤖 ' + (mpCurrentOpponent || 'Opponent') + ' is idle — an AI is driving them.'), 'info');
+                    } catch (e) { }
+                    afkShowBanner('remote', tUI('🤖 ' + (mpCurrentOpponent || 'Đối thủ') + ' đang bị AI điều khiển thay',
+                                                '🤖 ' + (mpCurrentOpponent || 'Opponent') + ' is AI-driven now'), false);
                 }
                 if (!AFKL.remoteWarned && rIdle >= AFK_WARN_SEC) {
                     AFKL.remoteWarned = true;
@@ -10356,7 +10395,8 @@ function drawSayaBody(ctx, x, y, r, o) {
             const side = (ball === ballLeft) ? 'left' : 'right';
             if (typeof activeMatchContext !== 'undefined' && activeMatchContext === 'multiplayer') {
                 const mySide = (typeof mpMySide !== 'undefined') ? mpMySide : 'left';
-                if (side === mySide) return true;
+                // [R8Q-419] 15s không điều khiển ⇒ CHÍNH AI của game cầm thân bóng của mình
+                if (side === mySide) return !(typeof AFKL !== 'undefined' && AFKL.aiTakeover);
                 // 🧑‍🤝‍🧑 real-player match: the opponent's ball is ALWAYS human-driven here —
                 //    their skills only ever come from the packets they send, never from the AI.
                 return true;
@@ -18920,6 +18960,8 @@ const THANH_GIONG_VOICE_AUDIO = {"Ngựa sắt đã thét gươm đã mài, gi�
             else if (has(e._obVulnT)) add('obBreak', '+20% DMG ' + e._obVulnT.toFixed(1) + 's', '#fb7185');
             if (has(e._obGhostT) || has(e._obImmuneFlashT)) add('obImmune', 'IMMUNE', '#a78bfa');
             if (e.isOathbreaker) add('obSeal', (e._obSeals | 0) + '/3 ẤN', '#f59e0b');
+            // ⛓️ [R8Q-417] vào trận phải chờ hiệu lệnh — nhìn thấy ĐÚNG trên bảng chuẩn.
+            if (e.isOathbreaker && (e._obWaitT || 0) > 0) add('obWait', '\u23F3 CHỜ LỆNH ' + (e._obWaitT || 0).toFixed(1) + 's', '#94a3b8');
             if (has(e.freezeTimer)) add('freeze', e.freezeTimer.toFixed(1) + 's', '#38bdf8');
             if (has(e.trappedTimer) || has(e.rootTimer)) add('trap', Math.max(e.trappedTimer || 0, e.rootTimer || 0).toFixed(1) + 's', '#a855f7');
             if (has(e.burnTimer)) add('torch', e.burnTimer.toFixed(1) + 's', '#fb923c');
@@ -25457,7 +25499,12 @@ const THANH_GIONG_VOICE_AUDIO = {"Ngựa sắt đã thét gươm đã mài, gi�
                         const _aetAiMoveSpeed = this.isGrandJester && Number.isFinite(this._gjMoveSpeedOverride)
                             ? Math.max(0, this._gjMoveSpeedOverride)
                             : (this.isAethelred && Number.isFinite(this._aetMoveSpeed) ? Math.max(0, this._aetMoveSpeed) : ((typeof getControlledBallSpeed === 'function') ? getControlledBallSpeed(this, 1) : 6.0));   // [R8Q-364u] tốc độ ĐÚNG: Cực Hạ +20% không bị ép phẳng
-                        const targetSpd = _aetAiMoveSpeed * moveSpeedMultiplier;
+                        // ⛓️ [R8Q-417] Oathbreaker đi như BÓNG THƯỜNG: engine giữ ĐỘ LỚN
+                        //    con số boss công bố (_obSpeedHold, px/khung THẬT) thay vì thân tự ghi
+                        //    vx/vy mỗi khung. _obSpeedHold = 0 ⇒ đứng yên (đang chờ hiệu lệnh).
+                        const targetSpd = (this.isOathbreaker && this._obSpeedOwn)
+                            ? Math.max(0, Number(this._obSpeedHold) || 0)
+                            : _aetAiMoveSpeed * moveSpeedMultiplier;
                         this.vx = (this.vx / currentSpd) * targetSpd;
                         this.vy = (this.vy / currentSpd) * targetSpd;
 
@@ -66502,6 +66549,9 @@ let _syK4SlowApplied = 1;
         function aetWallResolveEntity(w, e, includeFriendly = false) {
             if (!w || !e || !Number.isFinite(e.x) || !Number.isFinite(e.y) || !aetWallCanBlock(w)) return false;
             if (e._gjRoulettePhase) return false;   // [R8Q-374] T64: JESTER ĐANG QUAY ROULETTE — xuyên qua tường dựng
+            // ⛓️ [R8Q-417] Hành Quyết Xuyên Giới: thân MA đi QUA barricade của VALEN / Chiến
+            //    Lũy của AETHELRED — không bị chặn, không bị ép bật ra, không mất quãng lướt.
+            try { if (typeof obGhostOf === 'function' && obGhostOf(e)) return false; } catch (err) { }
             if (!includeFriendly && (e === w.owner || e.owner === w.owner)) return false;
             if (!includeFriendly && e.side && w.owner && w.owner.side && e.side === w.owner.side) return false;
             const radius = Math.max(2, (typeof getEntityRadius === 'function') ? getEntityRadius(e) : (e.radius || 18));
@@ -75207,7 +75257,7 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                 ULT_BREAK_DMG: 120,                    // ngưỡng sát thương cắt chiêu cuối
                 S1: { cd: 5.5, tel: 0.55, lunge: 180, arcR: 110, arcT: 0.6, orbsMin: 2, orbsMax: 3,
                       dmgLunge: 48, dmgOrb: 24, maxHits: 2, push: 34 },
-                S2: { cd: 7.5, tel: 0.7, cells: 3, dmg: 65, slowMul: 0.35, slowT: 1.2, fieldT: 1.5, fieldDps: 15 },
+S2: { cd: 7.5, tel: 0.7, cells: 3, cellsMin: 2, cellsMax: 3, dmg: 65, slowMul: 0.35, slowT: 1.2, fieldT: 1.5, fieldDps: 15 },
                 S3: { cd: 9.0, unlockHp: 0.65, tel: 0.45, ghostT: 7.0, windup: 0.7, fanDeg: 140,
                       dmgDash: 55, dmgFan: 85, lineT: 1.2 },
                 S4: { cd: 12.0, everyCross: 2, tel: 0.4, count: 3, speed: 170 / 60, homingT: 3.0, dmg: 28 },
@@ -75215,8 +75265,16 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                 ULT: { cost: 3, unlockHp: 0.30, tel: 0.85, borderT: 2.5, fallT: 1.0, refund: 2,
                        dmgDash: 50, dmgFan: 80, dmgBolt: 70 },
                 // ⛓️ [R8Q-414] BẢNG LÁI — chỉ số cho _obMove mượt (không còn ghi thẳng vận tốc)
-                MOVE: { turn: 6.4, accel: 5.2, ring: [210, 320, 260], tol: 46, leash: 760,
-                        strafeMin: 1.1, strafeMax: 2.1, castMul: 0.70, beatMul: [1, 0.92, 1.1] }
+                MOVE: { ring: [210, 320, 260], leash: 760,
+strafeMin: 1.1, strafeMax: 2.1, castMul: 0.70, beatMul: [1, 0.92, 1.1],
+                        // ⛓️ [R8Q-417] BÓNG THƯỜNG 100% — thân không còn "lái" mỗi khung hình:
+                        //    nó lăn theo QUỸ ĐẠO, đập thành bật gương, và chỉ đổi hướng ở những
+                        //    thời điểm rời rạc (một CÚ ĐÀ). Và READY ≠ ĐÁNH NGAY.
+                        startGrace: 0.9,   // vào trận: chờ hiệu lệnh, thêm 0.9s nữa mới bung
+                        nudgeMax: 0.5,     // sau cú nảy: nắn tối đa 28.6° về phía mục tiêu
+                        bounceWin: 0.35,   // cửa "vừa nảy" ⇒ được tung chiêu
+                        dwellMin: 1.6,     // không nảy gì cũng không đánh sớm hơn 1.6s
+                        staleT: 2.4 }      // bí quá lâu ⇒ một cú đà mới (chống bóng đứng)
             });
             const OATHBREAKER_BEATS = Object.freeze(['APPROCHE', 'VERDETTO', 'CROSBORNE']);
             const OATHBREAKER_BEAT_VI = { APPROCHE: 'Áp Sát', VERDETTO: 'Phán Quyết', CROSBORNE: 'Xuyên Giới' };
@@ -75330,9 +75388,21 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                     if (this._obParried) {                       // bị đỡ ⇒ đuổi theo boss cũ
                         const o = this._obOriginalOwner || this.owner;
                         if (o && !o.isDead && o !== this.owner) {
-                            const a = Math.atan2(o.y - this.y, o.x - this.x), s = OATHBREAKER_KIT.S1.arcR * 0.055;
-                            this.vx += (Math.cos(a) * s - this.vx) * Math.min(1, d * 6);
-                            this.vy += (Math.sin(a) * s - this.vy) * Math.min(1, d * 6);
+                            // ⛓️ [R8Q-417] bóng cào BẬT NGƯỢC phải ĐUỔI KỊP thân boss. Vận tốc cũ
+                            //    = arcR*0.055 = 6.05 px/khung, đúng bằng tốc độ hành trình nền của boss ⇒ không
+                            //    bao giờ kịp trong 0.6s đời đạn: 'hất ngược về phía Boss' chỉ là mô tả.
+                            //    Nay rượt GẤP ĐÔI (726 px/s) + gia hạn đời 0.9s + đổi màu vàng, còn
+                            //    [R8Q-417] thân boss bật nảy chạy thật thì vẫn bị đuổi kịp.
+                            const a = Math.atan2(o.y - this.y, o.x - this.x), s = OATHBREAKER_KIT.S1.arcR * 0.13;
+                            if (!this._obParryOnce) {          // đời chỉ gia hạn MỘT LẦN (D1)
+                                this._obParryOnce = true;
+                                this.life = Math.max(this.life, 1.1); this.color = '#fbbf24';
+                            }
+                            // [R8Q-417f] trộn nhanh (16%/khung) ⇒ sau ~4 khung đã đạt 780 px/s,
+                            //   đủ bắt thân boss 360 px/s đang bật nảy — 726 px/s + 10%/khung thì không.
+                            const w = Math.min(1, d * 16);
+                            this.vx += (Math.cos(a) * s - this.vx) * w;
+                            this.vy += (Math.sin(a) * s - this.vy) * w;
                         }
                     }
                     this.x += this.vx * (d * 60); this.y += this.vy * (d * 60);
@@ -75460,7 +75530,9 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                         r: (o.r || 2.6) * (0.55 + Math.random() * 0.9), c: color || '#c084fc',
                         born: obNow414(), life: (o.life || 0.42), grav: o.grav || 0,
                         drag: (o.drag === undefined) ? 0.955 : o.drag, glyph: o.glyph || null,
-                        rot: Math.random() * 6.2832, vrot: (Math.random() - 0.5) * 8, glow: o.glow !== false, ring: !!o.ring
+                        rot: Math.random() * 6.2832, vrot: (Math.random() - 0.5) * 8, glow: o.glow !== false, ring: !!o.ring,
+                        line: !!o.to, x2: (o.to ? o.to.x : x), y2: (o.to ? o.to.y : y), lw: o.lw || 0, ja: (o.ja === undefined ? 5 : o.ja),
+                        fade: (o.fade === undefined) ? 1 : o.fade
                     });
                     made++;
                 }
@@ -75481,7 +75553,21 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                     ctx.globalAlpha = (a0 === undefined ? 1 : a0) * (0.22 + 0.78 * k);
                     ctx.translate(p.x, p.y);
                     if (p.glow) { ctx.shadowBlur = 11 * k; ctx.shadowColor = p.c; }
-                    if (p.ring) {
+                    if (p.line) {
+                        // ⛓️ [R8Q-416] TIA SÉT / RIBBON: đoạn (x,y)→(x2,y2) giật jitter mỗi khung,
+                        //    nét màu + lõi trắng ⇒ cột sét Thiên Kiếp và đường lướt Xuyên Giới
+                        //    không còn là một vệt thẳng vô hồn.
+                        const dxl = p.x2 - p.x, dyl = p.y2 - p.y, steps = 6;
+                        ctx.lineCap = 'round'; ctx.strokeStyle = p.c; ctx.lineWidth = Math.max(0.8, (p.lw || 3) * k);
+                        ctx.beginPath(); ctx.moveTo(0, 0);
+                        for (let si = 1; si <= steps; si++) {
+                            const tt = si / steps, jj = (si < steps) ? Math.sin((si * 2.3) + p.rot * 4) * p.ja * (0.4 + 0.6 * k) : 0;
+                            ctx.lineTo(dxl * tt - dyl * 0.0001 + jj * 0.6, dyl * tt + jj);
+                        }
+                        ctx.stroke();
+                        ctx.globalAlpha *= 0.55; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(0.5, (p.lw || 3) * k * 0.4);
+                        ctx.stroke();
+                    } else if (p.ring) {
                         ctx.strokeStyle = p.c; ctx.lineWidth = 1.8 * k + 0.5;
                         ctx.beginPath(); ctx.arc(0, 0, Math.max(1, p.r * (0.5 + 2.6 * age)), 0, 6.2832); ctx.stroke();
                     } else if (p.glyph === 'rune') {
@@ -75500,6 +75586,24 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                 return live;
             }
             function obClearFx() { try { if (Array.isArray(window.__obFx)) window.__obFx.length = 0; } catch (e) { } }
+            // ⛓️ [R8Q-416] TIỆN ÍCH VFX — mọi hiệu ứng của boss đi qua 3 hàm này để ĐỒNG NHẤT:
+            //    cùng bảng màu theo nhịp, cùng cách tan, cùng trần hạt.
+            function obFlare(x, y, color, rad, life) {
+                // chớp: 1 ring ngoài + 1 ring trong + 4 tia chữ thập + nhân trắng
+                const r = rad || 24, L = life || 0.3;
+                obSpark(x, y, color, 1, { sp: 0, r: r, life: L, ring: true });
+                obSpark(x, y, '#ffffff', 1, { sp: 0, r: r * 0.45, life: L * 0.66, ring: true, glow: false });
+                obSpark(x, y, color, 4, { sp: r * 0.09, r: 2.4, life: L * 1.5, spread: 6.2832, drag: 0.9 });
+                obSpark(x, y, color, 1, { sp: 0, r: r * 0.34, life: L * 0.8 });
+            }
+            function obBeam(x0, y0, x1, y1, color, w, life, jit) {
+                obSpark(x0, y0, color, 1, { sp: 0, r: w || 3, life: life || 0.24, to: { x: x1, y: y1 }, lw: w || 3, ja: jit === undefined ? (w || 3) * 1.8 : jit });
+            }
+            function obHueOf(ball, off) {
+                const pal = obPalette(ball), b = ((ball && ball._obBeat | 0) % 3 + 3) % 3;
+                return pal.hue + [0, 34, 76][b] + (off || 0);
+            }
+            window.obFlare416 = obFlare; window.obBeam416 = obBeam; window.obHue416 = obHueOf;
             window.__obFxDraw414 = obDrawFx; window.__obSpark414 = obSpark; window.__obClearFx414 = obClearFx;
 
             function obDrawComet(ctx, o, c1, c2) {
@@ -75545,25 +75649,59 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                 ctx.restore(); ctx.globalAlpha = a;
             }
             function obDrawMote(ctx, m) {
+                // ⛓️ [R8Q-416] Mảnh Khí Truy Hồn: tro + than, không còn là viên tím trơn —
+                //    vệt đuôi mờ dần kiểu cầu vồng, 2 vòng phản xoay, nhân phát sáng, tia lửa rơi.
                 const a = ctx.globalAlpha;
                 ctx.save();
-                ctx.globalAlpha = (a || 1) * 0.55; ctx.strokeStyle = m.color; ctx.lineWidth = 3;
-                ctx.beginPath();
-                for (let i = 0; i < m.trail.length; i++) { const q = m.trail[i]; if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }
-                ctx.stroke();
-                ctx.globalAlpha = (a || 1); ctx.shadowBlur = 12; ctx.shadowColor = m.color;
-                ctx.fillStyle = m.color; ctx.beginPath(); ctx.arc(m.x, m.y, m.radius, 0, 6.2832); ctx.fill();
-                ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(233,213,255,0.9)'; ctx.lineWidth = 1.3;
-                ctx.beginPath(); ctx.arc(m.x, m.y, m.radius * 1.5, m.spin, m.spin + 2.2); ctx.stroke();
+                if (m.trail && m.trail.length > 1) {
+                    for (let i = 1; i < m.trail.length; i++) {
+                        const q = m.trail[i], p = m.trail[i - 1], k = i / m.trail.length;
+                        ctx.globalAlpha = (a || 1) * 0.4 * k; ctx.strokeStyle = m.color; ctx.lineWidth = m.radius * 1.5 * k;
+                        ctx.lineCap = 'round'; ctx.shadowBlur = 10 * k; ctx.shadowColor = m.color;
+                        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+                    }
+                    ctx.shadowBlur = 0;
+                }
+                ctx.globalAlpha = (a || 1) * 0.2; ctx.fillStyle = m.color;
+                ctx.beginPath(); ctx.arc(m.x, m.y, m.radius * 2.6, 0, 6.2832); ctx.fill();
+                ctx.globalAlpha = (a || 1); ctx.shadowBlur = 14; ctx.shadowColor = m.color;
+                try {
+                    const g = ctx.createRadialGradient(m.x - m.radius * 0.4, m.y - m.radius * 0.4, Math.max(0.5, m.radius * 0.2), m.x, m.y, m.radius);
+                    g.addColorStop(0, '#fdf4ff'); g.addColorStop(0.5, m.color); g.addColorStop(1, '#6d28d9');
+                    ctx.fillStyle = g;
+                } catch (e) { ctx.fillStyle = m.color; }
+                ctx.beginPath(); ctx.arc(m.x, m.y, m.radius, 0, 6.2832); ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.spin || 0);
+                ctx.strokeStyle = 'rgba(240,171,252,0.9)'; ctx.lineWidth = 1.4;
+                ctx.beginPath(); ctx.arc(0, 0, m.radius * 1.6, 0.4, 2.4); ctx.stroke();
+                ctx.beginPath(); ctx.arc(0, 0, m.radius * 1.6, 3.6, 5.6); ctx.stroke();
+                ctx.rotate(-(m.spin || 0) * 2.6);
+                ctx.strokeStyle = 'rgba(253,224,71,0.7)'; ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(-m.radius * 1.9, 0); ctx.lineTo(m.radius * 1.9, 0); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, -m.radius * 1.9); ctx.lineTo(0, m.radius * 1.9); ctx.stroke();
+                ctx.restore();
                 ctx.restore(); ctx.globalAlpha = a;
             }
             function obDrawRing(ctx, w) {
+                // ⛓️ [R8Q-416] sóng chấn động: 3 lớp ring + nan hoa quay + nhân cháy + vành vỡ
                 const a = ctx.globalAlpha, k = Math.max(0, Math.min(1, w.life / 0.52));
-                ctx.save(); ctx.globalAlpha = (a || 1) * 0.8 * k;
-                ctx.strokeStyle = w.color; ctx.lineWidth = 8 * k + 2; ctx.shadowBlur = 18; ctx.shadowColor = w.color;
-                ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, 6.2832); ctx.stroke();
-                ctx.shadowBlur = 0; ctx.globalAlpha = (a || 1) * 0.3 * k; ctx.lineWidth = 2;
-                ctx.beginPath(); ctx.arc(w.x, w.y, w.r * 0.72, 0, 6.2832); ctx.stroke();
+                ctx.save(); ctx.translate(w.x, w.y);
+                ctx.globalAlpha = (a || 1) * 0.82 * k; ctx.lineCap = 'round';
+                ctx.strokeStyle = w.color; ctx.lineWidth = 9 * k + 2; ctx.shadowBlur = 22; ctx.shadowColor = w.color;
+                ctx.beginPath(); ctx.arc(0, 0, w.r, 0, 6.2832); ctx.stroke();
+                ctx.shadowBlur = 10; ctx.globalAlpha = (a || 1) * 0.5 * k; ctx.lineWidth = 2.4;
+                ctx.beginPath(); ctx.arc(0, 0, w.r * 0.8, 0, 6.2832); ctx.stroke();
+                ctx.globalAlpha = (a || 1) * 0.24 * k; ctx.beginPath(); ctx.arc(0, 0, w.r * 0.6, 0, 6.2832); ctx.stroke();
+                ctx.shadowBlur = 0;
+                ctx.globalAlpha = (a || 1) * 0.45 * k; ctx.lineWidth = 2; ctx.strokeStyle = '#fed7aa';
+                const rot = (1 - k) * 1.4;
+                for (let i = 0; i < 12; i++) {
+                    const an = rot + i * (6.2832 / 12), r0 = w.r * 0.86, r1 = w.r * (1.02 + (i % 2 ? 0.05 : 0.14));
+                    ctx.beginPath(); ctx.moveTo(Math.cos(an) * r0, Math.sin(an) * r0); ctx.lineTo(Math.cos(an) * r1, Math.sin(an) * r1); ctx.stroke();
+                }
+                ctx.globalAlpha = (a || 1) * 0.5 * k * k; ctx.fillStyle = '#fff7ed';
+                ctx.beginPath(); ctx.arc(0, 0, Math.max(2, w.r * 0.16 * k), 0, 6.2832); ctx.fill();
                 ctx.restore(); ctx.globalAlpha = a;
             }
             // --- mục tiêu hợp lệ của một vũ khí (tiêu chí 6/7/14) ---
@@ -75600,6 +75738,9 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                     const hot = (tag === 'CHẤN ĐỊA' || tag === 'THIÊN KIỆP') ? '#fbbf24' : (bh === 1 ? '#fda4af' : pal.slash);
                     obSpark(hx, hy, hot, 6, { dir: ang + Math.PI, spread: 2.0, sp: 2.7, r: 2.7, life: 0.36 });
                     obSpark(hx, hy, '#f8fafc', 1, { sp: 0, r: 9, life: 0.26, ring: true, glow: false });
+                    // ⛓️ [R8Q-416] thêm chớp trắng + 3 tia văng ngược ⇒ đòn trúng "có lực" hơn
+                    obSpark(victim.x, victim.y, '#ffffff', 1, { sp: 0, r: 15, life: 0.16, ring: true, glow: false });
+                    obSpark(hx, hy, '#fff', 3, { dir: ang, spread: 1.1, sp: 3.4, r: 2.2, life: 0.28, glyph: 'shard' });
                     if ((Number(amount) || 0) >= 48) {
                         obSpark(victim.x, victim.y, pal.gold, 4, { sp: 1.9, r: 2.6, life: 0.5, glyph: 'rune', grav: -0.02 });
                         obSpark(victim.x, victim.y, hot, 1, { sp: 0, r: 16, life: 0.34, ring: true });
@@ -75674,6 +75815,12 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                     this._obTel = null; this._obBorderT = 0; this._obDimT = 0;
                     this._obStopPoint = null; this._obChain = 0;
                     this._obThinkT = 0; this._obSlot = obSlotIndex(this);
+                    // ⛓️ [R8Q-417] trạng thái "bóng thường": cú đà, cú nảy, cửa tung chiêu, chờ hiệu lệnh
+                    this._obArmed = false; this._obWaitT = 0; this._obBounceT = 0; this._obBounces = 0;
+                    this._obNoTouch = 0; this._obKickT = 0; this._obKickBeat = -1; this._obKickWhy = '';
+                    this._obPrevVX = 0; this._obPrevVY = 0; this._obHeldT = 0; this._obS2Cells = 3;
+                    this._obReadyT = [0, 0, 0, 0, 0]; this._obSpeedOwn = true; this._obSpeedHold = 0;
+                    this._obBaseSpd = OATHBREAKER_KIT.SPEED; this._obGhostSkipped = 0;
                     this._obHits = 0; this._obDealt = 0;
                 }
                 // ── tên/huy hiệu trong trận: KHÔNG hậu tố pha/thử (tiêu chí 1) ──
@@ -75701,6 +75848,7 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                                 3, { sp: 1.3, r: 2.4, life: 0.44, glyph: 'rune' });
                         }
                         obSpark(this.x, this.y, obHsl(bh, 92, 66), 1, { sp: 0, r: rr, life: 0.34, ring: true });
+                        obFlare(this.x, this.y, obHsl(bh, 92, 70), this.radius * 1.7, 0.3);
                         if (typeof addFloatingText === 'function') {
                             addFloatingText(this.x, this.y - this.radius - 44, '\u25C8 ' + (this.obBeatVi || '').toUpperCase(),
                                 obHsl(bh, 92, 70), false, this, { kind: 'status' });
@@ -75726,8 +75874,8 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                         // ⛓️ [R8Q-414] Ấn mới sáng tại đúng ô pip của nó + vòng quanh thân
                         try {
                             const pal = obPalette(this);
-                            obSpark(this.x + (((this._obSeals | 0) - 1) - 1) * 13, this.y + this.radius + 15,
-                                pal.gold, 6, { sp: 1.2, r: 2.0, life: 0.4, glyph: 'shard' });
+                            obSpark(this.x, this.y, pal.gold, 8,
+                                { dir: -Math.PI / 2, spread: 6.2832, sp: 1.7, r: 2.2, life: 0.46, glyph: 'shard', drag: 0.92 });
                             obSpark(this.x, this.y, pal.gold, 1, { sp: 0, r: 11, life: 0.3, ring: true });
                         } catch (e) { }
                         window.__obSealLog = window.__obSealLog || [];
@@ -75769,6 +75917,17 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                         obSpark(this.x, this.y, pal.slash, 8, { sp: 2.6, r: 3.4, life: 0.62, glyph: 'shard' });
                         obSpark(this.x, this.y, '#f43f5e', 1, { sp: 0, r: this.radius, life: 0.5, ring: true });
                         obSpark(this.x, this.y, '#ffffff', 1, { sp: 0, r: this.radius * 0.55, life: 0.3, ring: true, glow: false });
+                        // ⛓️ [R8Q-416] vỡ = VÀNH ẤN NỨT: 3 cung vỡ văng ra + tia gãy + chớp trắng
+                        const rrB = this.radius * 1.29;
+                        for (let i = 0; i < 3; i++) {
+                            const aa = -Math.PI / 2 + i * (6.2832 / 3);
+                            obSpark(this.x + Math.cos(aa) * rrB, this.y + Math.sin(aa) * rrB, '#f59e0b', 3,
+                                { dir: aa, spread: 1.4, sp: 2.8, r: 2.6, life: 0.5, glyph: 'shard' });
+                        }
+                        for (let i = 0; i < 8; i++) {
+                            const aa = (i / 8) * 6.2832;
+                            obBeam(this.x, this.y, this.x + Math.cos(aa) * this.radius * 2.2, this.y + Math.sin(aa) * this.radius * 2.2, '#fecdd3', 2.4, 0.2, 2);
+                        }
                     } catch (e) { }
                     this._obCancelAll(true);
                     if (typeof addFloatingText === 'function') {
@@ -75806,7 +75965,12 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                         if (this._obActiveIdx === i) continue;         // đang chạy ⇒ chưa tính CD
                         if (this._obCds[i] > 0) this._obCds[i] = Math.max(0, this._obCds[i] - dt);
                     }
-                    if (this._obActiveIdx < 0 && this._obUltCd > 0) this._obUltCd = Math.max(0, this._obUltCd - dt);
+// ⛓️ [R8Q-417] "SẴN SÀNG" được ĐẾM THỜI GIAN: mỗi chiêu đã ready bao lâu, cửa
+                    //    nảy còn mở bao lâu, thế chực bao lâu — ba thứ quyết định nhịp ra đòn.
+                    for (let i = 0; i < 5; i++) this._obReadyT[i] = (this._obCds[i] > 0) ? 0 : ((this._obReadyT[i] || 0) + dt);
+                    if (this._obBounceT > 0) this._obBounceT = Math.max(0, this._obBounceT - dt);
+                    if (this._obHeldT > 0) this._obHeldT = Math.max(0, this._obHeldT - dt);
+                                        if (this._obActiveIdx < 0 && this._obUltCd > 0) this._obUltCd = Math.max(0, this._obUltCd - dt);
                     if (this._obBreakT > 0) this._obBreakT = Math.max(0, this._obBreakT - dt);
                     if (this._obBreakT === 0 && this._obMassEff !== OATHBREAKER_KIT.MASS && this._obVulnT <= 0) this._obMassEff = OATHBREAKER_KIT.MASS;
                     if (this._obVulnT > 0) {
@@ -75844,21 +76008,29 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                 // ─────────────────────────────────────────────────────────────
                 _obThink(dt, foe) {
                     if (this._obActiveIdx >= 0 || this._obBreakT > 0) return;
+                    // ⛓️ [R8Q-417] (1) vào trận PHẢI chờ HIỆU LỆNH; (2) CD xong KHÔNG có nghĩa là
+                    //    đánh ngay — boss chỉ ra đòn trong cửa sau cú NẢY (đập thành / chạm bóng)
+                    //    hoặc khi đã giữ thế chực đủ 1.6s. Đúng "bóng bình thường": lăn, đập, phán.
+                    if ((this._obWaitT || 0) > 0) return;
                     const hpPct = this.hp / this.maxHp;
+                    const can = (i) => {
+                        if (!this._obPace(i)) { this._obHeldT = 0.3; return false; }   // ⇦ vòng "chực"
+                        return this._obReady(i);
+                    };
                     // ưu tiên tối đa: Chiêu Cổ Độc Tận Diệt khi <30% máu
-                    if (hpPct <= OATHBREAKER_KIT.ULT.unlockHp && this._obUltReady()) { this._obBeginUlt(foe); return; }
+                    if (hpPct <= OATHBREAKER_KIT.ULT.unlockHp && this._obUltReady() && (this._obBounceT || 0) > 0) { this._obBeginUlt(foe); return; }
                     const beat = this._obBeat % 3;
                     if (beat === 0) {                                   // ÁP SÁT — áp sát + Án Lệnh Băng Giá
-                        if (this._obReady(0)) { this._obBeginS1(foe); return; }
-                        if (this._obReady(4)) { this._obBeginS5(foe); return; }
+                        if (can(0)) { this._obBeginS1(foe); return; }
+                        if (can(4)) { this._obBeginS5(foe); return; }
                     } else if (beat === 1) {                            // PHÁN QUYẾT — Thiên Kiếp / Mảnh Khí
-                        if (this._obReady(1)) { this._obBeginS2(foe); return; }
-                        if (this._obReady(3)) { this._obBeginS4(foe); return; }
-                        if (this._obReady(0)) { this._obBeginS1(foe); return; }
+                        if (can(1)) { this._obBeginS2(foe); return; }
+                        if (can(3)) { this._obBeginS4(foe); return; }
+                        if (can(0)) { this._obBeginS1(foe); return; }
                     } else {                                            // XUYÊN GIỚI — Hành Quyết Xuyên Giới
-                        if (this._obReady(2)) { this._obBeginS3(foe); return; }
-                        if (this._obReady(1)) { this._obBeginS2(foe); return; }
-                        if (this._obReady(4)) { this._obBeginS5(foe); return; }
+                        if (can(2)) { this._obBeginS3(foe); return; }
+                        if (can(1)) { this._obBeginS2(foe); return; }
+                        if (can(4)) { this._obBeginS5(foe); return; }
                     }
                 }
                 _obAimAt(foe, lead) {
@@ -75902,13 +76074,19 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                 _obBeginS2(foe) {
                     this._obActiveIdx = 1; this._obState = 'S2_TEL'; this._obStateT = OATHBREAKER_KIT.S2.tel;
                     this._obAimAt(foe, 0.5);
-                    const cells = Math.max(2, Math.min(OATHBREAKER_KIT.S2.cells, OATHBREAKER_KIT.S2.cells));
+// ⛓️ [R8Q-417] "vẽ 2–3 vệt/ô": số ô NGẪU NHIÊN trong [cellsMin, cellsMax] và được
+                    //    ghi lại (_obS2Cells) để telegraph và lúc GIÁNG dùng chung một con số
+                    //    (bản cũ Math.min(cells, cells) ⇒ luôn 3, và _obCastS2 bỏ qua telegraph).
+                    const S2K = OATHBREAKER_KIT.S2;
+                    const cMin = S2K.cellsMin || 2, cMax = Math.max(S2K.cellsMin || 2, S2K.cellsMax || S2K.cells || 3);
+                    const cells = cMin + Math.floor(Math.random() * (cMax - cMin + 1));
+                    this._obS2Cells = cells;
                     this._obZones.push({ kind: 'strip', t: OATHBREAKER_KIT.S2.tel, total: OATHBREAKER_KIT.S2.tel, ang: this.aimAngle, cells: cells });
                     this._obTel = { kind: 'strip', ang: this.aimAngle, cells: cells, t: OATHBREAKER_KIT.S2.tel, total: OATHBREAKER_KIT.S2.tel };
                     this._obLog('S2');
                 }
                 _obCastS2() {
-                    const ang = this.aimAngle, cells = OATHBREAKER_KIT.S2.cells;
+const ang = this.aimAngle, cells = Math.max(2, Math.min(OATHBREAKER_KIT.S2.cellsMax || 3, this._obS2Cells || OATHBREAKER_KIT.S2.cells));
                     const cx = this._obAimX || this.x, cy = this._obAimY || this.y;
                     for (let i = 0; i < cells; i++) {
                         const along = (i - (cells - 1) / 2) * 74;
@@ -76044,10 +76222,16 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
 
                 // ── trợ giúp chuyển động ──
                 _obLunge(ang, distPx, time) {
-                    const frames = Math.max(2, (time || 0.3) * 60);
-                    const f = (distPx / 60) / (10 * (1 - Math.pow(0.9, frames)));
-                    this._obDashAng = ang; this._obDashF = Math.min(20, f); this._obDashT = time || 0.3;
-                    this.vx = Math.cos(ang) * this._obDashF; this.vy = Math.sin(ang) * this._obDashF;
+                    // ⛓️ [R8Q-417] hai lỗi thật đo được ở [R8Q-416]: (a) công thức trừ lùi 0.9^frames
+                    //    là của KÊNH ĐẨY shove390 ⇒ "húc 180px" chỉ đi ~7px; (b) _obStepDash cộng
+                    //    tay RỒI updatePhysics cộng tiếp ⇒ quãng gấp đôi. Nay engine là nguồn tích
+                    //    phân DUY NHẤT, vận tốc = quãng / thời gian ⇒ 180px thật, đo được.
+                    const secs = Math.max(0.05, Number(time) || 0.3);
+                    const f = Math.min(20, Math.max(0.5, (Number(distPx) || 0) / (secs * 60)));
+                    this._obDashAng = ang; this._obDashF = f; this._obDashT = secs;
+                    this.vx = Math.cos(ang) * f; this.vy = Math.sin(ang) * f;
+                    this._obPrevVX = this.vx; this._obPrevVY = this.vy;
+                    this._obSpeedHold = f;
                 }
                 _obFoe() {
                     let foe = (this === ballLeft) ? ballRight : ballLeft;
@@ -76055,12 +76239,90 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                     return foe;
                 }
                 _obLog(k) { window.__obLog = window.__obLog || []; window.__obLog.push(k); if (window.__obLog.length > 80) window.__obLog.shift();
-                    // ⛓️ [R8Q-414] MỌI kỹ năng đều đi qua đây ⇒ một điểm chèn VFX duy nhất cho
-                    //    cả 5 kỹ năng + chiêu cuối (lóa vàng + vòng xung kích tại tâm boss).
+                    // ⛓️ [R8Q-416] MỌI kỹ năng đều gọi đây (k = 'S1'…'S5', thêm '!' là lúc BUNG,
+                    //    'ULT' = mở chiêu cuối) ⇒ một điểm duy nhất để each chiêu có ngôn ngữ hình
+                    //    ảnh riêng, đổi theo NHỊP đang chạy (obHueOf). Không còn "chiêu nào cũng
+                    //    ra cùng một đám tia vàng" như bản trước.
                     try {
-                        const pal = obPalette(this);
-                        obSpark(this.x, this.y, pal.gold, 6, { sp: 2.1, r: 2.3, life: 0.36, glyph: 'rune' });
-                        obSpark(this.x, this.y, pal.violet, 1, { sp: 0, r: 13, life: 0.4, ring: true });
+                        const pal = obPalette(this), hue = obHueOf(this), R = this.radius;
+                        const aim = Number(this.aimAngle) || 0, fx = Math.cos(aim), fy = Math.sin(aim);
+                        const bang = /!$/.test(k), id = k.charAt(0) === 'Q' || k.charAt(0) === 'C' ? k : k.replace('!', '');
+                        if (id === 'S1') {                                  // ÁN LỆNH BĂNG GIÁ
+                            if (bang) {                                     // bung: quạt băng + 3 viên
+                                obFlare(this.x + fx * R * 1.2, this.y + fy * R * 1.2, '#7dd3fc', R * 1.5, 0.3);
+                                for (let i = 0; i < 14; i++) {
+                                    const aa = aim - 0.9 + (1.8 / 13) * i, dd = R * (1.1 + Math.random() * 0.9);
+                                    obSpark(this.x + Math.cos(aa) * dd, this.y + Math.sin(aa) * dd, i % 3 ? '#a5f3fc' : '#e0f2fe',
+                                        1, { sp: 1.5, r: 3.2, life: 0.5, glyph: 'shard', drag: 0.9 });
+                                }
+                            } else {                                        // gồng: sương bám quanh tay
+                                for (let i = 0; i < 8; i++) {
+                                    const aa = aim + (Math.random() - 0.5) * 1.4, dd = R * (0.6 + Math.random());
+                                    obSpark(this.x + Math.cos(aa) * dd, this.y + Math.sin(aa) * dd, '#67e8f9', 1,
+                                        { sp: 0.7, r: 3.6, life: 0.5, drag: 0.94, grav: -0.01 });
+                                }
+                            }
+                        } else if (id === 'S2') {                           // THIÊN KIỆP PHÁN QUYẾT
+                            const cx = this._obAimX || this.x, cy = this._obAimY || this.y;
+                            if (bang) {                                     // sét giáng: 3 cột + flare đất
+                                for (let i = 0; i < (OATHBREAKER_KIT.S2.cells || 3); i++) {
+                                    const along = (i - (((OATHBREAKER_KIT.S2.cells || 3)) - 1) / 2) * 74;
+                                    const bx = cx + Math.cos(aim + Math.PI / 2) * along, by = cy + Math.sin(aim + Math.PI / 2) * along;
+                                    obBeam(bx + 18, by - 300, bx, by, '#fde047', 4.5, 0.26, 16);
+                                    obBeam(bx - 12, by - 300, bx, by, '#fef9c3', 2.2, 0.2, 11);
+                                    obFlare(bx, by, '#facc15', 44, 0.32);
+                                    obSpark(bx, by, '#fff7cc', 8, { sp: 2.6, r: 2.2, life: 0.44, glyph: 'shard', grav: 0.05 });
+                                }
+                            } else {                                        // báo: hồ quang tĩnh_round các ô
+                                for (let i = 0; i < (OATHBREAKER_KIT.S2.cells || 3); i++) {
+                                    const along = (i - (((OATHBREAKER_KIT.S2.cells || 3)) - 1) / 2) * 74;
+                                    const bx = cx + Math.cos(aim + Math.PI / 2) * along, by = cy + Math.sin(aim + Math.PI / 2) * along;
+                                    obSpark(bx, by - 60, '#fef08a', 4, { sp: 1.1, r: 2.4, life: 0.5, drag: 0.9, grav: -0.03 });
+                                    obSpark(bx, by, '#facc15', 1, { sp: 0, r: 30, life: 0.3, ring: true });
+                                }
+                            }
+                        } else if (id === 'S3') {                           // HÀNH QUYẾT XUYÊN GIỚI
+                            if (bang) {                                     // hoá ma: burst + ribbon dài
+                                obFlare(this.x, this.y, obHsl(hue, 92, 70), R * 2.1, 0.4);
+                                obBeam(this.x, this.y, this.x + fx * 420, this.y + fy * 420, obHsl(hue, 92, 74), 12, 0.3, 3);
+                                obSpark(this.x, this.y, pal.violet, 12, { sp: 3.0, r: 3.4, life: 0.56, glyph: 'rune' });
+                            } else {                                        // khoá tia: bụi dọc đường nhắm
+                                for (let i = 1; i <= 6; i++) {
+                                    const dd = i * 92;
+                                    obSpark(this.x + fx * dd, this.y + fy * dd, '#c084fc', 2, { sp: 0.5, r: 2.6, life: 0.46, drag: 0.9 });
+                                }
+                            }
+                        } else if (id === 'S4') {                           // MẢNH KHÍ TRUY HỒN
+                            for (let i = 0; i < (OATHBREAKER_KIT.S4.count || 3); i++) {
+                                const aa = aim + (i - 1) * 0.42, dd = bang ? R * 1.1 : R * 0.7;
+                                const px = this.x + Math.cos(aa) * dd, py = this.y + Math.sin(aa) * dd;
+                                obSpark(px, py, bang ? '#f0abfc' : pal.violet, bang ? 6 : 3,
+                                    { dir: aa, spread: 1.1, sp: bang ? 2.4 : 0.9, r: 2.8, life: 0.5, glyph: 'shard' });
+                                if (bang) obSpark(px, py, '#f5d0fe', 1, { sp: 0, r: 14, life: 0.3, ring: true });
+                            }
+                        } else if (id === 'S5') {                           // CHẤN ĐỊA ĐOẠN MẠCH
+                            if (bang) {
+                                obFlare(this.x, this.y, '#fbbf24', 120, 0.46);
+                                for (let i = 0; i < 18; i++) {              // đá văng hình nan hoa
+                                    const aa = (i / 18) * 6.2832;
+                                    obBeam(this.x, this.y, this.x + Math.cos(aa) * (70 + (i % 3) * 34), this.y + Math.sin(aa) * (70 + (i % 3) * 34),
+                                        '#f59e0b', 3.2, 0.22, 2);
+                                }
+                                obSpark(this.x, this.y, '#fde68a', 10, { sp: 3.4, r: 3.6, life: 0.62, glyph: 'shard', grav: 0.06 });
+                            } else {                                        // đất rung hướng tâm
+                                for (let i = 0; i < 12; i++) {
+                                    const aa = (i / 12) * 6.2832, dd = R * 3.1;
+                                    obSpark(this.x + Math.cos(aa) * dd, this.y + Math.sin(aa) * dd, '#fcd34d', 1,
+                                        { dir: aa + Math.PI, sp: 1.6, r: 2.8, life: 0.4, drag: 0.94 });
+                                }
+                            }
+                        } else if (id === 'ULT' || k === 'QUẠT' || k === 'CỔ ĐỘC' || /^CẮT/.test(k)) {
+                            obFlare(this.x, this.y, pal.gold, R * 2.6, 0.5);
+                            obSpark(this.x, this.y, '#fef3c7', 14, { sp: 3.2, r: 3.2, life: 0.62, glyph: 'rune' });
+                        } else {                                            // chip chung cho tag lạ
+                            obSpark(this.x, this.y, pal.gold, 6, { sp: 2.1, r: 2.3, life: 0.36, glyph: 'rune' });
+                            obSpark(this.x, this.y, pal.violet, 1, { sp: 0, r: 13, life: 0.4, ring: true });
+                        }
                     } catch (e) { }
                 }
 
@@ -76091,6 +76353,20 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                 applyDamage(amount, dirX = 0, dirY = 0, isTrueDamage = false, attacker = null, isAPP = false) {
                     const before = this.hp;
                     const cut = Number(amount) || 0;
+                    // ⛓️ [R8Q-417] đang HOÁ BÓNG MA ⇒ vũ khí / vệt chém / đạn / đồng hành của địch
+                    //    đi XUYÊN và KHÔNG tính sát thương (đúng khuôn `return;` của engine @24241).
+                    //    Hết 7s hoặc bị Vỡ Nhịp ⇒ chịu đòn lại bình thường.
+                    if ((this._obGhostT || 0) > 0 && cut > 0 && attacker !== this) {
+                        let hostile = true;
+                        try { if (typeof obHostile === 'function') hostile = !attacker || obHostile(attacker, this) || obHostile(attacker.owner, this); } catch (e) { }
+                        if (hostile) {
+                            this._obGhostSkipped = (this._obGhostSkipped | 0) + 1;
+                            window.__obGhostNeg = (window.__obGhostNeg | 0) + 1;
+                            this._obImmuneFlashT = 0.7;
+                            try { obSpark(this.x, this.y, obPalette(this).violet, 3, { sp: 1.2, r: 3.2, life: 0.38, glyph: 'rune' }); } catch (e) { }
+                            return;
+                        }
+                    }
                     // ① cắt Chiêu Cổ Độc: trong 0.85s đầu, đòn ≥ ngưỡng / CC / parry ⇒ hủy giữa chừng,
                     //    tiêu 2 Ấn, boss gục 1.0s
                     if (this._obState === 'ULT_TEL') {
@@ -76148,7 +76424,8 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                     }
                     if (this._obGoneOnDeath413) this._obGoneOnDeath413 = false;   // hồi sinh ⇒ chạy lại bình thường
 
-                    this._obTickBeat(d); this._obTickSeals(d); this._obTickCds(d);
+// ⛓️ [R8Q-417] _obTickStart = đồng hồ 'chờ hiệu lệnh bắt đầu' (xem _obLaunch)
+                    this._obTickBeat(d); this._obTickSeals(d); this._obTickCds(d); this._obTickStart(d);
                     this._obTickZones(d);
 
                     // Vỡ Nhịp / gục: đứng yên, không cast
@@ -76206,81 +76483,80 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                     this._obActiveIdx = -1; this._obState = 'IDLE'; this._obStateT = 0; this._obTel = null;
                 }
                 _obMove(dt, foe) {
-                    // ⛓️ [R8Q-414] LÁI MƯỢT THEO CHRONO VOID — hết rung.
-                    //    Bản cũ ghi THẲNG vx = (dx/dist)*spd mỗi khung hình: người chơi chỉ cần
-                    //    nhích qua tâm boss là hướng lật 180° NGAY LẬP TỨC, cộng với việc đổi dấu
-                    //    tiến↔lùi đúng vạch 190px (ngưỡng đơn) nên bóng giật/lật tại chỗ — đúng
-                    //    cái lỗi [R8Q-385] mà Valkyria từng gặp. Nay dùng lại BỘ LỌC GÓC CHUNG
-                    //    của engine: aiTurnRate (góc tiếp cận góc đích hữu hạn khung), aiBand
-                    //    (trễ 2 ngưỡng cho tiến/lùi), aiHoldRing (giữ vành đai + bỏ rượt),
-                    //    aiWallSafeAngle/aiStuckEscape (không mài tường), và làm mượt cả ĐỘ LỚN
-                    //    vận tốc ⇒ cùng "chất" trượt với bóng người chơi điều khiển.
-                    const M = OATHBREAKER_KIT.MOVE;
-                    if (this._obDashT > 0 || this._obGhostT > 0) return;         // dash/ghost tự giữ vận tốc
-                    if ((this.stunTimer || 0) > 0 || (this.freezeTimer || 0) > 0) {
-                        this.vx = 0; this.vy = 0; this._obSpdCur = 0; return;
-                    }
-                    if (!Number.isFinite(this._obSpdCur)) this._obSpdCur = 0;
-                    if (!Number.isFinite(this._obAng)) this._obAng = Number(this.aimAngle) || 0;
-                    if (this._obStrafe !== -1 && this._obStrafe !== 1) this._obStrafe = 1;
-                    if (!Number.isFinite(this._obStrafeT)) this._obStrafeT = 1.4;
+                    // ⛓️ [R8Q-417] BÓNG THƯỜNG 100% — bỏ hẳn việc ghi hướng đi MỖI KHUNG HÌNH.
+                    //    Ba thứ engine lo giùm (đã ĐO thật bằng probe, không suy luận):
+                    //      · giữ ĐỘ LỚN vận tốc = _obSpeedHold (M1) ⇒ đường bay THẲNG, không cong
+                    //        bám mục tiêu, không còn "tên lửa";
+                    //      · va chạm thành sân = GƯƠNG (vx = |vx|) ⇒ bật nảy đúng bóng thường;
+                    //      · xô đẩy thân = resolveBallCollision ⇒ ăn lực hất thật.
+                    //    Boss chỉ còn 2 quyền: khai ĐỘ LỚN tốc, và phát CÚ ĐÀ (_obKick) tại các
+                    //    thời điểm rời rạc: mở màn / sang nhịp / ngay sau cú nảy / bí quá lâu.
+                    const M = OATHBREAKER_KIT.MOVE, base = this._obEngineSpeed();
+                    this._obSpeedOwn = true;
                     let mult = 1;
                     try {
                         if ((this.slowTimer || 0) > 0) mult *= 0.5;
                         else if ((this.freezeTimer || 0) > 0) mult *= 0.4;
                         if (typeof equipmentMoveSpeedFactor === 'function') mult *= equipmentMoveSpeedFactor(this);
                     } catch (e) { }
-                    if (!foe || foe.isDead) {                       // mất mục tiêu ⇒ trườn dần, không thắng gấp
-                        this._obSpdCur += (0 - this._obSpdCur) * Math.min(1, dt * 3.0);
-                        this.vx = Math.cos(this._obAng) * this._obSpdCur;
-                        this.vy = Math.sin(this._obAng) * this._obSpdCur;
+                    this._obNoTouch = (this._obNoTouch || 0) + dt;
+                    this._obKickT = Math.max(0, (this._obKickT || 0) - dt);   // đà tự khoá
+                    // ── ① NẢY: hướng lật >55° chỉ trong một khung ⇒ vừa đập thành / chạm bóng ──
+                    const pvx = this._obPrevVX, pvy = this._obPrevVY;
+                    let bounced = false;
+                    if (Number.isFinite(pvx) && Math.hypot(pvx, pvy) > 0.4) {
+                        const da = Math.abs(((Math.atan2(this.vy, this.vx) - Math.atan2(pvy, pvx)) * 180 / Math.PI + 540) % 360 - 180);
+                        bounced = da > 55;
+                    }
+                    if (bounced) {
+                        this._obBounces = (this._obBounces | 0) + 1;
+                        this._obBounceT = M.bounceWin;                       // MỞ CỬA TUNG CHIÊU
+                        this._obNoTouch = 0;
+                        try {
+                            obFlare(this.x, this.y, obHsl(obHueOf(this), 90, 70), this.radius * 1.15, 0.26);
+                            obSpark(this.x, this.y, obPalette(this).violet, 4, { sp: 1.6, r: 2.4, life: 0.4 });
+                        } catch (e) { }
+                    }
+                    this._obPrevVX = this.vx; this._obPrevVY = this.vy;
+                    // ── ② ĐỘ LỚN tốc: engine giữ, thân chỉ khai báo ──
+                    if ((this.stunTimer || 0) > 0 || (this.freezeTimer || 0) > 0) { this._obSpeedHold = 0; return; }
+                    if ((this._obWaitT || 0) > 0) {                          // ⏳ chờ hiệu lệnh: nằm im
+                        this._obSpeedHold = 0;
+                        if (Math.hypot(this.vx, this.vy) > 0.05) { this.vx = 0; this.vy = 0; }
                         return;
                     }
+                    if ((this._obGhostT || 0) > 0) { this._obSpeedHold = OATHBREAKER_KIT.GHOST_SPEED * mult; return; }
+                    if ((this._obDashT || 0) > 0) { this._obSpeedHold = Math.max(1, this._obDashF || base) * mult; return; }
+let want = base * mult * (((M.beatMul && M.beatMul[(this._obBeat | 0) % 3]) || 1));   // 3 nhịp: chậm/nhanh khác nhau
+                    if (this._obState !== 'IDLE') want *= (M.castMul || 0.70);   // gồng ⇒ chùng tốc (đọc được)
+                    this._obSpeedHold = want;
+                    this._obAng = (Math.hypot(this.vx, this.vy) > 0.2) ? Math.atan2(this.vy, this.vx) : (this._obAng || 0);
+                    // ── ③ CÚ ĐÀ — chỗ DUY NHẤT đổi hướng ──
+                    if (!foe || foe.isDead) return;
                     const dx = foe.x - this.x, dy = foe.y - this.y, dist = Math.hypot(dx, dy) || 1;
                     const toFoe = Math.atan2(dy, dx);
-                    const beat = (this._obBeat | 0) % 3, ring = (M.ring && M.ring[beat]) || 240;
-                    this._obStrafeT -= dt;                          // lật hướng lượn theo ĐỒNG HỒ
+                    const ring = (M.ring && M.ring[(this._obBeat | 0) % 3]) || 240;
+                    this._obStrafeT -= dt;
                     if (this._obStrafeT <= 0) {
                         this._obStrafeT = M.strafeMin + Math.random() * Math.max(0.1, M.strafeMax - M.strafeMin);
                         this._obStrafe = -this._obStrafe;
                     }
-                    // ⛓️ [R8Q-415] tốc độ nền LẤY TỪ ENGINE: getControlledBallSpeed là con số mà
-                    //    MỌI bóng thường dùng (độ khó / thiết bị / moveSpeedMultiplier đều nhân vào
-                    //    đây) ⇒ boss đi đúng "chất" bóng thường thay vì tự kẹp một hằng số riêng.
-                    let baseSpd = OATHBREAKER_KIT.SPEED;
-                    try {
-                        if (typeof getControlledBallSpeed === 'function') {
-                            const _gs = Number(getControlledBallSpeed(this, (typeof moveSpeedMultiplier !== 'undefined') ? moveSpeedMultiplier : 1));
-                            if (Number.isFinite(_gs) && _gs > 0) baseSpd = Math.max(baseSpd, _gs);
-                        }
-                    } catch (e) { }
-                    this._obBaseSpd = baseSpd;
-                    let ang, wantSpd = baseSpd * ((M.beatMul && M.beatMul[beat]) || 1);
-                    if (beat === 0) {                                       // ÁP SÁT: khép vào vành đai gần
-                        ang = (typeof aiHoldRing === 'function')
-                            ? aiHoldRing(toFoe, dist, this._obStrafe, ring, M.tol, M.leash)
-                            : (dist > ring + M.tol ? toFoe : toFoe + (Math.PI / 2) * this._obStrafe);
-                    } else if (beat === 1) {                                // PHÁN QUYẾT: mở khoảng cách, có TRỄ
-                        const close = (typeof aiBand === 'function')
-                            ? aiBand(this, '_obTooClose', dist, ring - M.tol * 1.5, ring + M.tol * 1.5)
-                            : (dist < ring);
-                        ang = close ? toFoe + Math.PI : toFoe + (Math.PI / 2) * this._obStrafe;
-                    } else {                                                // XUYÊN GIỚI: lượn lấy đà vòng quanh
-                        ang = (dist > M.leash) ? toFoe : toFoe + (Math.PI / 2) * this._obStrafe * 1.15;
+                    if (dist > M.leash) {                                  // ra xa quá ⇒ MỘT cú đà
+                        if ((this._obKickT || 0) <= 0.02) { this._obNoTouch = 0; this._obKick(toFoe, 'leash'); }
+                        return;
                     }
-                    if (this._obState !== 'IDLE') wantSpd *= (M.castMul || 0.45);
-                    if (typeof aiStuckEscape === 'function' && aiStuckEscape(this, dt)) {
-                        const cc = (typeof ARENA_SIZE !== 'undefined' ? ARENA_SIZE : 700) / 2;
-                        ang = Math.atan2(cc - this.y, cc - this.x) + 0.5 * this._obStrafe;
-                    } else if (typeof aiWallSafeAngle === 'function') {
-                        ang = aiWallSafeAngle(this, ang);
+                    if (bounced) {                                          // vừa đập ⇒ đọc lại ≤29°
+                        const dev = ((toFoe - this._obAng + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+                        if (Math.abs(dev) > 0.12) this._obKick(this._obAng + Math.max(-M.nudgeMax, Math.min(M.nudgeMax, dev * 0.5)), 'read');
+                        return;
                     }
-                    if (!Number.isFinite(ang)) ang = this._obAng;
-                    if (typeof aiTurnRate === 'function') ang = aiTurnRate(this, ang, dt, M.turn);
-                    this._obAng = ang;
-                    this._obSpdCur += (wantSpd * mult - this._obSpdCur) * Math.max(0, Math.min(1, dt * M.accel));
-                    this.vx = Math.cos(this._obAng) * this._obSpdCur;
-                    this.vy = Math.sin(this._obAng) * this._obSpdCur;
+                    if ((this._obBeats | 0) !== this._obKickBeat) {         // sang nhịp ⇒ một cú đà
+                        this._obKickBeat = this._obBeats | 0;
+                        this._obKick(toFoe + (dist > ring ? 0.18 : -0.30) * (this._obStrafe || 1), 'beat');
+                    } else if ((this._obNoTouch || 0) > M.staleT && (this._obKickT || 0) <= 0.02) {   // bí ⇒ MỘT cú đà
+                        this._obNoTouch = 0;
+                        this._obKick(toFoe, 'stale');
+                    }
                     // bụi than sau thân — cùng lối "vệt trôi" của Chrono Void (pool VFX riêng)
                     if (Math.hypot(this.vx, this.vy) > 0.9 && Math.random() < 0.22) {
                         const back = this._obAng + Math.PI + (Math.random() - 0.5) * 0.9;
@@ -76290,29 +76566,97 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                         } catch (e) { }
                     }
                 }
+                _obEngineSpeed() {
+                    // tốc nền LẤY TỪ ENGINE (giữ đúng [R8Q-415]): độ khó / thiết bị / multiplier
+                    let s = OATHBREAKER_KIT.SPEED;
+                    try {
+                        if (typeof getControlledBallSpeed === 'function') {
+                            const g = Number(getControlledBallSpeed(this, (typeof moveSpeedMultiplier !== 'undefined') ? moveSpeedMultiplier : 1));
+                            if (Number.isFinite(g) && g > 0) s = Math.max(s, g);
+                        }
+                    } catch (e) { }
+                    this._obBaseSpd = s;
+                    return s;
+                }
+                _obKick(ang, why) {
+                    // ⛓️ [R8Q-417] CÚ ĐÀ: xoay vận tốc sang hướng mới, GIỮ NGUYÊN độ lớn ⇒ hướng
+                    //    đổi TẠI MỘT ĐIỂM (như bóng bị đánh), không quằn dần như bộ lái cũ.
+                    if (!Number.isFinite(ang)) return;
+                    const sp = Math.max(0.2, Number(this._obSpeedHold) || this._obBaseSpd || OATHBREAKER_KIT.SPEED);
+                    this._obAng = ang;
+                    this.vx = Math.cos(ang) * sp; this.vy = Math.sin(ang) * sp;
+                    this._obPrevVX = this.vx; this._obPrevVY = this.vy;   // tự đổi ⇒ không tính là NẢY
+                    this._obKickT = 0.12; this._obKickWhy = why || '';
+                    try {
+                        obSpark(this.x - Math.cos(ang) * this.radius, this.y - Math.sin(ang) * this.radius,
+                            obHsl(obHueOf(this), 90, 70), 2, { sp: 1.1, r: 2.2, life: 0.3 });
+                    } catch (e) { }
+                }
+                _obPace(i) {
+                    // ⛓️ [R8Q-417] READY ≠ ĐÁNH NGAY: chỉ tung trong cửa sau cú NẢY, hoặc khi đã
+                    //    giữ thế chực ≥ dwellMin (để không bao giờ đứng hình cả trận).
+                    const M = OATHBREAKER_KIT.MOVE;
+                    if ((this._obWaitT || 0) > 0) return false;
+                    if ((this._obBounceT || 0) > 0) return true;
+                    return ((this._obReadyT && this._obReadyT[i]) || 0) >= (M.dwellMin || 1.6);
+                }
+                _obTickStart(dt) {
+                    // ⛓️ [R8Q-417] vào trận: banner "SẴN SÀNG CHIẾN" tàn + gameState sang PLAYING,
+                    //    boss đứng YÊN thêm startGrace rồi mới BUNG. Đây là "chờ hiệu lệnh bắt đầu
+                    //    mới đánh kẻ địch" — thấy được bằng chip ⏳ và cú đà mở màn.
+                    const M = OATHBREAKER_KIT.MOVE;
+                    const gs = (typeof gameState !== 'undefined') ? String(gameState) : 'PLAYING';
+                    if (gs !== 'PLAYING') { this._obArmed = false; this._obWaitT = M.startGrace; this._obSpeedHold = 0; return; }
+                    if (!this._obArmed) { this._obArmed = true; this._obWaitT = M.startGrace; return; }
+                    if (this._obWaitT > 0) {
+                        this._obWaitT = Math.max(0, this._obWaitT - dt);
+                        if (this._obWaitT === 0) this._obLaunch();
+                    }
+                }
+                _obLaunch() {
+                    // hiệu lệnh ⇒ thân được "búng" vào trận: một cú đà thẳng + chớp mở màn
+                    const foe = this._obFoe();
+                    this._obKickBeat = -1; this._obNoTouch = 0;
+                    if (!foe) return;
+                    this._obAimAt(foe, 0.4);
+                    this._obSpeedHold = this._obBaseSpd || OATHBREAKER_KIT.SPEED;
+                    this._obKick(this.aimAngle, 'launch');
+                    try {
+                        const pal = obPalette(this);
+                        obFlare(this.x, this.y, obHsl(obHueOf(this), 92, 72), this.radius * 2.4, 0.4);
+                        obSpark(this.x, this.y, pal.gold, 1, { sp: 0, r: this.radius * 1.9, life: 0.5, ring: true });
+                        if (typeof addFloatingText === 'function') addFloatingText(this.x, this.y - this.radius - 46, '\u2694 VÀO TRẬN', obHsl(42, 88, 62), false, this, { kind: 'status' });
+                    } catch (e) { }
+                }
                 _obStepDash(dt, keepAng) {
                     this._obDashT = Math.max(0, (this._obDashT || 0) - dt);
                     const a = keepAng ? (this._obUltDir !== undefined ? this._obUltDir : this.aimAngle) : this.aimAngle;
+                    // ⛓️ [R8Q-417] thân chỉ GIỮ HƯỚNG + KHAI TỐC — vị trí do engine tích phân MỘT
+                    //    lần (bản cũ cộng tay ở đây rồi updatePhysics cộng tiếp ⇒ gấp đôi quãng).
+                    this._obAng = a;
                     this.vx = Math.cos(a) * this._obDashF; this.vy = Math.sin(a) * this._obDashF;
-                    this.x += this.vx * (dt * 60); this.y += this.vy * (dt * 60);
-                    if (this._obDashT <= 0) { this.vx *= 0.2; this.vy *= 0.2; }
-                    this._obClamp();
+                    this._obPrevVX = this.vx; this._obPrevVY = this.vy;
+                    this._obSpeedHold = Math.max(1, this._obDashF);
+                    if (this._obDashT <= 0) { this.vx *= 0.4; this.vy *= 0.4; this._obSpeedHold = this._obBaseSpd || OATHBREAKER_KIT.SPEED; }
                 }
                 _obStepGhost(dt) {
                     if (this._obGhostT > 0) this._obGhostT = Math.max(0, this._obGhostT - dt);
-                    const a = this._obGhostDir, s = OATHBREAKER_KIT.GHOST_SPEED;   // tăng tốc khi xuyên giới
+                    const a = this._obGhostDir, s = OATHBREAKER_KIT.GHOST_SPEED;   // 720 px/s THẬT
+                    // ⛓️ [R8Q-417] không tự cộng vị trí — engine đi giùm đúng s px/khung (đo được).
                     this.vx = Math.cos(a) * s; this.vy = Math.sin(a) * s;
-                    this.x += this.vx * (dt * 60); this.y += this.vy * (dt * 60);
+                    this._obPrevVX = this.vx; this._obPrevVY = this.vy;
+                    this._obSpeedHold = s;
                     this._obTrail.push({ x: this.x, y: this.y, t: OATHBREAKER_KIT.S3.lineT });
                     if (this._obTrail.length > 260) this._obTrail.shift();
                     // ⛓️ [R8Q-414] thân MA kéo theo tàn ảnh phù văn (pool riêng, tự tan)
                     try {
                         const pal = obPalette(this);
                         obSpark(this.x, this.y, pal.violet, 2, { sp: 0.9, r: 3.4, life: 0.5, glyph: 'rune', drag: 0.9 });
+                        const _q = this._obTrail[this._obTrail.length - 2];
+                        if (_q) obBeam(_q.x, _q.y, this.x, this.y, obHsl(obHueOf(this), 92, 72), 10, 0.34, 2);
                     } catch (e) { }
                     const R = (typeof ARENA_SIZE !== 'undefined' ? ARENA_SIZE : 700);
                     const hitWall = (this.x <= this.radius + 1 || this.x >= R - this.radius - 1 || this.y <= this.radius + 1 || this.y >= R - this.radius - 1);
-                    this._obClamp(true);
                     if (hitWall || this._obGhostT <= 0) this._obEndS3();
                 }
                 _obClamp(soft) {
@@ -76376,27 +76720,62 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                             const k = Math.max(0, Math.min(1, z.t / (z.total || 1)));
                             ctx.save();
                             if (z.kind === 'slash' || z.kind === 'fan') {
-                                ctx.globalAlpha = (a0 || 1) * 0.5 * k;
-                                ctx.strokeStyle = pal.slash; ctx.lineWidth = 5 * k + 1;
-                                ctx.beginPath();
-                                const half = ((z.deg || 60) * Math.PI / 180) / 2;
-                                ctx.arc(z.x, z.y, (z.r || 120) * (1 - 0.25 * k), z.ang - half, z.ang + half);
-                                ctx.stroke();
+                                // ⛓️ [R8Q-416] lưỡi chém: 3 cung lồng + lớp phủ lược gà + viền lửa
+                                const half = ((z.deg || 60) * Math.PI / 180) / 2, rad = (z.r || 120) * (1 - 0.25 * k);
+                                ctx.globalAlpha = (a0 || 1) * 0.16 * k; ctx.fillStyle = pal.violet;
+                                ctx.beginPath(); ctx.moveTo(z.x, z.y);
+                                ctx.arc(z.x, z.y, rad, z.ang - half, z.ang + half); ctx.closePath(); ctx.fill();
+                                ctx.globalAlpha = (a0 || 1) * 0.55 * k; ctx.strokeStyle = pal.slash; ctx.lineCap = 'round';
+                                for (let s = 0; s < 3; s++) {
+                                    ctx.lineWidth = (5 - s * 1.4) * k + 0.8;
+                                    ctx.beginPath(); ctx.arc(z.x, z.y, rad - s * 9, z.ang - half + s * 0.05, z.ang + half - s * 0.05); ctx.stroke();
+                                }
+                                ctx.globalAlpha = (a0 || 1) * 0.3 * k; ctx.lineWidth = 1; ctx.strokeStyle = '#fca5a5';
+                                for (let s = 0; s < 9; s++) {
+                                    const aa = z.ang - half + (2 * half / 8) * s;
+                                    ctx.beginPath(); ctx.moveTo(z.x + Math.cos(aa) * rad * 0.5, z.y + Math.sin(aa) * rad * 0.5);
+                                    ctx.lineTo(z.x + Math.cos(aa) * rad, z.y + Math.sin(aa) * rad); ctx.stroke();
+                                }
                             } else if (z.kind === 'bolt') {
-                                ctx.globalAlpha = (a0 || 1) * (k > 0.6 ? 0.85 : 0.5 * k);
-                                ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3; ctx.shadowBlur = 16; ctx.shadowColor = '#facc15';
-                                ctx.beginPath();
-                                let yy = z.y - 190, xx = z.x;
-                                ctx.moveTo(xx, yy);
-                                for (let s = 0; s < 6; s++) { yy += 60; xx = z.x + Math.sin((s + z.t * 9) * 2.1) * 20; ctx.lineTo(xx, yy); }
-                                ctx.lineTo(z.x, z.y); ctx.stroke(); ctx.shadowBlur = 0;
-                                ctx.globalAlpha = (a0 || 1) * 0.22 * k; ctx.fillStyle = '#fde68a';
+                            } else if (z.kind === 'bolt') {
+                                // ⛓️ [R8Q-416] cột sét: 3 tia (vàng / trắng / hổ phách) + đài sáng
+                                const flash = k > 0.6 ? 1 : (0.5 + 0.5 * k);
+                                for (let b = 0; b < 3; b++) {
+                                    ctx.globalAlpha = (a0 || 1) * (b === 1 ? 0.95 : 0.6) * flash;
+                                    ctx.strokeStyle = b === 0 ? '#facc15' : (b === 1 ? '#ffffff' : '#fb923c');
+                                    ctx.lineWidth = b === 1 ? 1.6 : (3.4 - b); ctx.shadowBlur = 18; ctx.shadowColor = '#facc15';
+                                    ctx.beginPath();
+                                    let yy = z.y - 210, xx = z.x + (b - 1) * 9;
+                                    ctx.moveTo(xx, yy);
+                                    for (let s = 0; s < 7; s++) {
+                                        yy += 30; xx = z.x + (b - 1) * 9 + Math.sin((s + z.t * (10 + b * 3)) * (1.7 + b * 0.4)) * (22 - b * 6);
+                                        ctx.lineTo(xx, yy);
+                                    }
+                                    ctx.lineTo(z.x, z.y); ctx.stroke();
+                                }
+                                ctx.shadowBlur = 0;
+                                ctx.globalAlpha = (a0 || 1) * 0.3 * k; ctx.fillStyle = '#fde68a';
                                 ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, 6.2832); ctx.fill();
+                                ctx.globalAlpha = (a0 || 1) * 0.8 * k; ctx.strokeStyle = '#fef9c3'; ctx.lineWidth = 1.4;
+                                ctx.beginPath(); ctx.arc(z.x, z.y, z.r * 0.5, 0, 6.2832); ctx.stroke();
                             } else if (z.kind === 'field') {
-                                ctx.globalAlpha = (a0 || 1) * 0.24 * k;
-                                ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2;
-                                ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, 6.2832); ctx.stroke();
-                                ctx.fillStyle = 'rgba(167,139,250,0.14)'; ctx.fill();
+                            } else if (z.kind === 'field') {
+                                // ⛓️ [R8Q-416] trường dư chấn: ring nét đứt quay + 6 ô phù văn + phủ sáng
+                                ctx.globalAlpha = (a0 || 1) * 0.26 * k;
+                                ctx.fillStyle = 'rgba(167,139,250,0.14)';
+                                ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, 6.2832); ctx.fill();
+                                ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2; ctx.setLineDash([9, 7]);
+                                ctx.save(); ctx.translate(z.x, z.y); ctx.rotate(z.t * 1.7);
+                                ctx.beginPath(); ctx.arc(0, 0, z.r, 0, 6.2832); ctx.stroke();
+                                ctx.globalAlpha = (a0 || 1) * 0.5 * k; ctx.lineWidth = 1;
+                                ctx.beginPath(); ctx.arc(0, 0, z.r * 0.62, 0, 6.2832); ctx.stroke();
+                                ctx.restore(); ctx.setLineDash([]);
+                                for (let s = 0; s < 6; s++) {
+                                    const aa = -z.t * 1.2 + s * (6.2832 / 6), dd = z.r * 0.8;
+                                    ctx.globalAlpha = (a0 || 1) * 0.7 * k; ctx.fillStyle = '#c4b5fd';
+                                    ctx.beginPath(); ctx.arc(z.x + Math.cos(aa) * dd, z.y + Math.sin(aa) * dd, 2.6, 0, 6.2832); ctx.fill();
+                                }
+                            } else if (z.kind === 'aimline') {
                             } else if (z.kind === 'aimline') {
                                 ctx.globalAlpha = (a0 || 1) * 0.55 * k; ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 1.6;
                                 ctx.setLineDash([10, 12]);
@@ -76404,14 +76783,26 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                                 ctx.lineTo(this.x + Math.cos(z.ang) * 1400, this.y + Math.sin(z.ang) * 1400);
                                 ctx.stroke(); ctx.setLineDash([]);
                             } else if (z.kind === 'strip') {
-                                ctx.globalAlpha = (a0 || 1) * (0.3 + 0.5 * Math.abs(Math.sin(z.t * 22)));
-                                ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+                                // ⛓️ [R8Q-416] ô cảnh báo Thiên Kiếp: viền nhấp nháy + góc cắt + quét sáng
                                 const cx = this._obAimX || this.x, cy = this._obAimY || this.y;
                                 for (let i = 0; i < (z.cells || 3); i++) {
                                     const along = (i - ((z.cells || 3) - 1) / 2) * 74;
                                     const bx = cx + Math.cos(z.ang + Math.PI / 2) * along, by = cy + Math.sin(z.ang + Math.PI / 2) * along;
+                                    const bl = 0.42 + 0.58 * Math.abs(Math.sin(z.t * 11 + i));
                                     ctx.save(); ctx.translate(bx, by); ctx.rotate(z.ang);
-                                    ctx.strokeRect(-30, -56, 60, 112); ctx.restore();
+                                    ctx.globalAlpha = (a0 || 1) * 0.16 * bl; ctx.fillStyle = '#facc15';
+                                    ctx.fillRect(-30, -56, 60, 112);
+                                    const sweep = ((z.t * 1.9 + i * 0.2) % 1) * 112 - 56;
+                                    ctx.globalAlpha = (a0 || 1) * 0.3 * bl;
+                                    ctx.fillRect(-30, sweep, 60, 9);
+                                    ctx.globalAlpha = (a0 || 1) * (0.3 + 0.6 * bl); ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2;
+                                    ctx.strokeRect(-30, -56, 60, 112);
+                                    ctx.lineWidth = 3; ctx.strokeStyle = '#fef9c3';
+                                    [[-30, -56, 1], [-30, 56, 1], [30, -56, -1], [30, 56, -1]].forEach(function (c, ci) {
+                                        const sx = c[0], sy = c[1], dirx = c[2], diry = sy < 0 ? 1 : -1;
+                                        ctx.beginPath(); ctx.moveTo(sx + dirx * 13, sy); ctx.lineTo(sx, sy); ctx.lineTo(sx, sy + diry * 13); ctx.stroke();
+                                    });
+                                    ctx.restore();
                                 }
                             }
                             ctx.restore();
@@ -76427,6 +76818,21 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                             }
                             ctx.restore();
                         }
+                    } catch (e) { }
+                    // ②b ⛓️ [R8Q-416] ẢNH DƯ xuyên giới: bóng mờ của chính boss trôi lại theo vệt
+                    //     đã đi ⇒ người chơi đọc được quỹ đạo trước khi sóng quạt bung ra.
+                    try {
+                        if (this._obTrail.length > 3) {
+                            const hueT = obHueOf(this);
+                            for (let ii = 0; ii < this._obTrail.length; ii += 9) {
+                                const q = this._obTrail[ii], kk = Math.max(0, Math.min(1, q.t / OATHBREAKER_KIT.S3.lineT));
+                                ctx.globalAlpha = (a0 || 1) * 0.15 * kk; ctx.fillStyle = obHsl(hueT, 88, 62);
+                                ctx.beginPath(); ctx.arc(q.x, q.y, this.radius * (0.45 + 0.4 * kk), 0, 6.2832); ctx.fill();
+                                ctx.globalAlpha = (a0 || 1) * 0.22 * kk; ctx.strokeStyle = obHsl(hueT, 92, 74); ctx.lineWidth = 1.2;
+                                ctx.beginPath(); ctx.arc(q.x, q.y, this.radius * (0.45 + 0.4 * kk) + 3, 0, 6.2832); ctx.stroke();
+                            }
+                        }
+                        ctx.globalAlpha = a0;
                     } catch (e) { }
                     // ③ viền phù văn + đèn sân mờ (Chiêu Cổ Độc Tận Diệt)
                     if (this._obBorderT > 0) {
@@ -76457,7 +76863,38 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                     // ① VÒNG PHÙ VĂN 3 NHỊP — đổi màu 0.25s mỗi lần sang nhịp (telegraph)
                     const beat = this._obBeat % 3;
                     const beatHue = [pal.hue, pal.hue + 34, pal.hue + 76][beat];
-                    const flash = this._obRingFlashT > 0 ? (this._obRingFlashT / OATHBREAKER_KIT.BEAT_FLASH) : 0;
+// ⛓️ [R8Q-417] READY mà CHƯA ĐÁNH (đang chờ cú nảy) ⇒ vòng phù văn sáng hổ phách:
+                    //    người chơi nhìn ra "nó đang chực", không phải "nó quên đánh".
+                    const flash = Math.min(1.5, (this._obRingFlashT > 0 ? (this._obRingFlashT / OATHBREAKER_KIT.BEAT_FLASH) : 0)
+                        + ((this._obHeldT || 0) > 0 ? 0.6 * ((this._obHeldT || 0) / 0.3) : 0));
+                    // ①b ⛓️ [R8Q-416] LÕI năng lượng + LỤC PHÙ VĂN quay: đập theo nhịp, sáng vàng
+                    //     khi đủ 3 Ấn; thân MA thì chìm hẳn + viền nét đứt ⇒ nhìn là biết đang ghost.
+                    try {
+                        const ghosting = (this._obGhostT || 0) > 0;
+                        const pulse = 0.5 + 0.5 * Math.sin(((this._obBeatT || 0) / OATHBREAKER_KIT.BEAT_DUR) * 6.2832 * 2);
+                        ctx.save();
+                        ctx.globalAlpha = (a0 || 1) * (ghosting ? 0.15 : (0.18 + 0.2 * pulse + 0.3 * flash));
+                        try {
+                            const cg = ctx.createRadialGradient(0, 0, this.radius * 0.2, 0, 0, this.radius * (1.5 + 0.25 * pulse));
+                            cg.addColorStop(0, obHsl(beatHue, 95, 72)); cg.addColorStop(0.55, obHsl(beatHue, 90, 52, 0.55)); cg.addColorStop(1, 'rgba(0,0,0,0)');
+                            ctx.fillStyle = cg;
+                        } catch (e) { ctx.fillStyle = obHsl(beatHue, 90, 60); }
+                        ctx.beginPath(); ctx.arc(0, 0, this.radius * (1.5 + 0.25 * pulse), 0, 6.2832); ctx.fill();
+                        ctx.restore();
+                        ctx.save();
+                        ctx.rotate((this._obBeats || 0) * 0.2 + (this._obBeatT || 0) * 0.5);
+                        ctx.globalAlpha = (a0 || 1) * (ghosting ? 0.18 : (0.34 + 0.26 * pulse));
+                        ctx.strokeStyle = (this._obSeals | 0) >= OATHBREAKER_KIT.SEALS_MAX ? pal.gold : obHsl(beatHue, 90, 70);
+                        ctx.lineWidth = 1.5;
+                        if (ghosting) ctx.setLineDash([6, 6]);
+                        ctx.beginPath();
+                        for (let i = 0; i <= 6; i++) {
+                            const aa = i * (6.2832 / 6), dd = this.radius * (i % 2 ? 0.52 : 0.78);
+                            if (i) ctx.lineTo(Math.cos(aa) * dd, Math.sin(aa) * dd); else ctx.moveTo(Math.cos(aa) * dd, Math.sin(aa) * dd);
+                        }
+                        ctx.stroke(); ctx.setLineDash([]);
+                        ctx.restore();
+                    } catch (e) { }
                     ctx.globalAlpha = (a0 || 1) * (0.55 + 0.45 * flash);
                     ctx.strokeStyle = obHsl(beatHue, 90, 60 + 14 * flash);
                     ctx.lineWidth = 2.4 + 3.6 * flash;
@@ -76484,13 +76921,29 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                         ctx.lineTo(Math.cos(an) * L, Math.sin(an) * L); ctx.stroke();
                     }
                     ctx.restore();
-                    // ② 3Ấn Hành Quyết (pip dưới thân)
-                    ctx.globalAlpha = (a0 || 1) * 0.95;
+                    // ② ⛓️ [R8Q-416] theo người chơi: ẤN KHÔNG hiển thị dưới thân nữa — chip
+                    //    "n/3 ẤN" của bảng trạng thái CHUNG (Ball.draw → drawFxBoard) đã đủ.
+                    //    Ở đây Ấn chỉ còn là ĐỒ HOẠ trên vành: 3 cung vàng (1 cung / 1 Ấn) +
+                    //    vạch hồi Ấn chạy tròn theo đồng hồ 7.5s ⇒ không thêm chữ nào dưới thân.
+                    const sealN = (this._obSeals | 0);
                     for (let i = 0; i < OATHBREAKER_KIT.SEALS_MAX; i++) {
-                        const px = (i - (OATHBREAKER_KIT.SEALS_MAX - 1) / 2) * 13, py = this.radius + 15;
-                        ctx.beginPath(); ctx.moveTo(px, py - 5.4); ctx.lineTo(px + 5, py); ctx.lineTo(px, py + 5.4); ctx.lineTo(px - 5, py); ctx.closePath();
-                        if (i < (this._obSeals | 0)) { ctx.fillStyle = pal.gold; ctx.shadowBlur = 10; ctx.shadowColor = pal.gold; ctx.fill(); ctx.shadowBlur = 0; }
-                        else { ctx.strokeStyle = 'rgba(203,213,225,0.5)'; ctx.lineWidth = 1.2; ctx.stroke(); }
+                        const as0 = -Math.PI / 2 + i * (6.2832 / 3) + 0.18, as1 = as0 + 0.62;
+                        const lit = i < sealN;
+                        ctx.globalAlpha = (a0 || 1) * (lit ? 0.95 : 0.2);
+                        ctx.strokeStyle = lit ? pal.gold : 'rgba(148,163,184,0.5)';
+                        ctx.lineWidth = lit ? 3.6 : 1.5;
+                        if (lit) { ctx.shadowBlur = 10; ctx.shadowColor = pal.gold; }
+                        ctx.beginPath(); ctx.arc(0, 0, rr + 7, as0, as1); ctx.stroke();
+                        ctx.shadowBlur = 0;
+                        if (lit) {
+                            ctx.globalAlpha = (a0 || 1) * 0.75;
+                            ctx.beginPath(); ctx.arc(0, 0, rr + 12, as0, as1); ctx.stroke();
+                        }
+                    }
+                    const prog = Math.max(0, Math.min(1, (this._obSealT || 0) / OATHBREAKER_KIT.SEAL_EVERY));
+                    if (sealN < OATHBREAKER_KIT.SEALS_MAX) {
+                        ctx.globalAlpha = (a0 || 1) * 0.5; ctx.strokeStyle = pal.gold; ctx.lineWidth = 1.6;
+                        ctx.beginPath(); ctx.arc(0, 0, rr + 16, -Math.PI / 2, -Math.PI / 2 + 6.2832 * prog); ctx.stroke();
                     }
                     // ③ telegraph theo kỹ năng — [R8Q-414] đếm giờ nhìn được từ xa
                     if (this._obTel) {
@@ -76543,7 +76996,7 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                     const bVi = (this.obBeatVi || 'Áp Sát').toUpperCase();
                     const bHue = [pal.hue, pal.hue + 34, pal.hue + 76][beat];
                     // dòng đầu: NHỊP + ẤN — ĐỔI MÀU đúng 0.25s mỗi lần sang nhịp (đọc Tam Nhịp)
-                    rows.push({ t: '\u25C8 NHỊP ' + (beat + 1) + '/3 \u00B7 ' + bVi + '  \u00B7  \u1EA4N ' + (this._obSeals | 0) + '/' + OATHBREAKER_KIT.SEALS_MAX, c: obHsl(bHue, 92, 68), fl: 1 });
+                    rows.push({ t: '\u25C8 NHỊP ' + (beat + 1) + '/3 \u00B7 ' + bVi, c: obHsl(bHue, 92, 68), fl: 1 });
                     if (this._obBreakT > 0) rows.push({ t: 'VỠ NHỊP ' + this._obBreakT.toFixed(1) + 's', c: '#f43f5e' });
                     if (this._obVulnT > 0 && this._obBreakT <= 0) rows.push({ t: '+20% DMG ' + this._obVulnT.toFixed(1) + 's', c: '#fb7185' });
                     if (this._obGhostT > 0 || this._obImmuneFlashT > 0) rows.push({ t: 'MA \u00B7 IMMUNE', c: '#a78bfa' });
@@ -115191,10 +115644,65 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
                 const t = (typeof tUI === 'function') ? tUI('\u{1F6AA} THOÁT CHỜ / FORFEIT', '\u{1F6AA} LEAVE MATCH / FORFEIT') : 'LEAVE MATCH / FORFEIT';
                 if (mpDraftExit409.textContent !== t) mpDraftExit409.textContent = t;
             } catch (e) { console.warn('[R8Q-409] exit control failed', e); }
+            try { npaSyncExit419(); } catch (e) { }
         }
         function mpDraftHideExit409() {
             try { if (mpDraftExit409) { mpDraftExit409.remove(); mpDraftExit409 = null; } } catch (e) { }
         }
+
+        // ═════════════ ⛓️ [R8Q-419] PHÒNG ĐẤU: MỘT NÚT THOÁT + BÁO BÊN KIA KHI THOÁT ═════════════
+        // 1) Trong ảnh: màn hình chọn bóng có tới 2 nút thoát — "✕ THOÁT" của HUD (z-45) vẫn ló ra
+        //    sau modal, cộng thêm nút đỏ "🚪 THOÁT CHỜ / FORFEIT" của [R8Q-409]. Nay HUD tự ẩn.
+        const NPA_MODAL_419 = ['pickBanModal', 'privateRoomModal', 'matchResultModal', 'joinRoomCodeModal', 'battleModeModal', 'multiplayerQueueModal'];
+        function npaModalOpen419() {
+            for (const id of NPA_MODAL_419) {
+                const el = document.getElementById(id);
+                if (el && !el.classList.contains('hidden')) return id;
+            }
+            return '';
+        }
+        function npaSyncExit419() {
+            try {
+                const p = document.getElementById('pauseMatchBtn');
+                if (!p) return;
+                const open = npaModalOpen419();
+                if (p.dataset.mp419 !== open) { p.style.display = open ? 'none' : ''; p.dataset.mp419 = open; }
+            } catch (e) { }
+        }
+        window.npaSyncExit419 = npaSyncExit419;
+        (function npaExitWatch419() {
+            try {
+                if (!window.MutationObserver) return;
+                const ob = new MutationObserver(function () { try { npaSyncExit419(); } catch (e) { } });
+                NPA_MODAL_419.forEach(id => { const el = document.getElementById(id); if (el) ob.observe(el, { attributes: true, attributeFilter: ['class'] }); });
+                document.addEventListener('visibilitychange', function () { try { npaSyncExit419(); } catch (e) { } });
+                setTimeout(npaSyncExit419, 500);
+            } catch (e) { }
+        })();
+        // 2) MỘT lối thoát duy nhất ghi lên phòng để BÊN KIA biết (có lý do + dấu thời gian), gửi cả
+        //    qua RelayNet cho chế độ local không có BroadcastChannel, và không nuốt lỗi im lặng.
+        function mpAnnounceLeave419(where, extra) {
+            const side419 = (typeof mpMySide !== 'undefined') ? mpMySide : null;
+            const payload = Object.assign({
+                forfeit: side419, closed: true, updatedAt: Date.now(),
+                left: { side: side419, where: String(where || 'match'), by: (typeof playerData !== 'undefined' && playerData.name) || '', at: Date.now() }
+            }, extra || {});
+            try { window.__mpLeft419 = payload; } catch (e) { }
+            let ok419 = false;
+            try {
+                if (typeof mpRoomId !== 'undefined' && mpRoomId && typeof CloudMP !== 'undefined' && CloudMP.writeRoom) {
+                    Promise.resolve(CloudMP.writeRoom(mpRoomId, payload)).catch(() => { });
+                    ok419 = true;
+                }
+            } catch (e) { }
+            try {
+                if (ok419 && typeof RelayNet !== 'undefined' && RelayNet.pub && typeof _mpStateTopic !== 'undefined' && _mpStateTopic) {
+                    RelayNet.pub(_mpStateTopic, { r: (typeof mpRoundNumber !== 'undefined' ? mpRoundNumber : 1), gs: 'LEFT', left: payload.left }, false, true);
+                }
+            } catch (e) { }
+            return ok419;
+        }
+        window.mpAnnounceLeave419 = mpAnnounceLeave419;
         function mpDraftQuit409() {
             try { if (mpPickPollTimer) { clearInterval(mpPickPollTimer); mpPickPollTimer = null; } } catch (e) { }
             try { if (pickBanInterval) { clearInterval(pickBanInterval); pickBanInterval = null; } } catch (e) { }
@@ -115202,7 +115710,7 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
             try { if (mpEquipmentWaitTimer) { clearTimeout(mpEquipmentWaitTimer); mpEquipmentWaitTimer = null; } } catch (e) { }
             try {
                 if (mpRoomId && typeof CloudMP !== 'undefined' && CloudMP.writeRoom) {
-                    CloudMP.writeRoom(mpRoomId, { forfeit: mpMySide, closed: true, updatedAt: Date.now() }).catch(() => { });
+                    try { mpAnnounceLeave419('draft'); } catch (e) { CloudMP.writeRoom(mpRoomId, { forfeit: mpMySide, closed: true, updatedAt: Date.now() }).catch(() => { }); }
                 }
             } catch (e) { }
             mpInPickPhase = false; _mpPickWdT0 = 0;
@@ -115966,6 +116474,15 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
                     if (!el) return;
                     const v = dict[row[1]];
                     if (!v) return;
+                    // ⛓️ [R8Q-419] pickBanTitle / pickBanSelectedCount là nhãn PHA: game đổi liên tục lúc
+                    //    modal còn mở ("Đang đồng bộ 3 quân…", "Đợi đối thủ chọn…"). Vòng i18n này chạy
+                    //    theo MỖI lần updateLobbyUI() mà cứ ghi nhãn tĩnh trở lại ⇒ người chơi thấy màn
+                    //    chọn bóng đứng yên ở chữ đầu tiên như bị treo (đúng cái ảnh gửi kèm). Chỉ son
+                    //    nhãn tĩnh khi modal ĐANG ĐÓNG — lúc đó nó mới thật sự là nhãn mặc định.
+                    if (row[0] === 'pickBanTitle' || row[0] === 'pickBanSelectedCount') {
+                        const _pm419 = D.getElementById('pickBanModal');
+                        if (_pm419 && !_pm419.classList.contains('hidden')) return;
+                    }
                     if (row[2] === 'text') { if (String(el.textContent).trim() !== String(v).trim()) { el.textContent = v; n++; } }
                     else if (row[2] === 'pre') { n += npaPre37(el, row[1], dict); }
                     else if (row[2] === 'skin') { const t = ((dict.profileSkinWord || 'Skin:') + ' ' + v).trim(); if (String(el.textContent).trim() !== t) { el.textContent = t; n++; } }
@@ -121124,6 +121641,35 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
         let mpDeckLeft = [], mpDeckRight = [], mpCurrentOpponent = null;
         let mpEquipmentLeft=null, mpEquipmentRight=null, mpEquipmentWaitTimer=null;
         let _mpFrozenEquipLeft=null, _mpFrozenEquipRight=null;
+        // ═════════ [R8Q-419] TRANG BỊ ĐỐI THỦ = DỮ LIỆU PHỤ, KHÔNG ĐƯỢC CHẶN TRẬN ═════════
+        //  validateEquipmentDeckSnapshot() cố ý rất chặt: khác thứ tự deck, thiếu 1 khoá loadouts,
+        //  item lạ/theo bản khác… là trả về null. Hai đầu từng bắt nhau chờ cái snapshot đó ⇒
+        //  vòng poll không bao giờ mở trận = đúng cái màn hình "chọn bóng xong kẹt 0s" trong ảnh.
+        //  Ở đây: lấy snapshot chuẩn nếu được, không thì dựng snapshot TRỐNG cho đúng đội hình
+        //  của họ (hợp lệ hoá) để trận chạy, và báo cho người chơi biết.
+        function mpOppGear419(r, oppSide, oppDeck) {
+            const deck419 = Array.isArray(oppDeck) ? oppDeck.filter(x => typeof x === 'string') : [];
+            if (deck419.length !== 3) return null;
+            const raw419 = r && r['equipment_' + oppSide];
+            const strict419 = validateEquipmentDeckSnapshot(raw419, deck419);
+            if (strict419) return strict419;
+            if (raw419 && raw419.loadouts && typeof raw419.loadouts === 'object') {
+                const again419 = validateEquipmentDeckSnapshot({ version: 1, deck: deck419.slice(), loadouts: raw419.loadouts }, deck419);
+                if (again419) return again419;
+            }
+            const lo419 = {};
+            let n419 = 0;
+            for (const b419 of deck419) {
+                try { if (isControllableBallId(b419) && !lo419[b419]) { lo419[b419] = {}; n419++; } } catch (e) { }
+            }
+            if (n419 !== deck419.length) return null;
+            try {
+                window.__mpGearFallback419 = (window.__mpGearFallback419 || 0) + 1;
+                showGameToast(tUI('⚠️ Trang bị của đối thủ không đồng bộ — trận vẫn chạy với đúng đội hình của họ.',
+                    '⚠️ Opponent gear failed to sync — their squad still enters the fight.'), 'info');
+            } catch (e) { }
+            return { version: 1, deck: deck419.slice(), loadouts: lo419 };
+        }
         function mpWaitForEquipment() {
             if(mpEquipmentWaitTimer) clearTimeout(mpEquipmentWaitTimer);
             const session=mpSessionSeq;
@@ -121134,7 +121680,7 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
                 showGameToast(tUI('Không đồng bộ được trang bị: hãy kiểm tra kết nối và cập nhật cả hai máy.', 'Equipment synchronization failed: check the connection and update both clients.'),'info');
             },45000);
         }
-        let mpMySide = 'left', mpRoomId = null, mpPlayerId = 'p_' + Math.random().toString(36).slice(2, 10);
+        let mpMySide = 'left', mpRoomId = null, mpRanked = true, mpRoomKind = 'queue', mpPlayerId = 'p_' + Math.random().toString(36).slice(2, 10);
         let mpOppElo = 1000, mpPollTimer = null, mpQueueTimer = null, mpWaitSecTimer = null;
         let _mpPickWdT0 = 0, _mpPickWdToast = false;   // ⏱ [R8Q-258] chốt chờ phòng chọn
         let mpRoundNumber = 1, mpFriendState = 'none', mpInPickPhase = false, mpPickPollTimer = null, mpPickHbTimer = null;
@@ -121148,25 +121694,44 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
         //    Every player now stamps `sess_<side>` with the moment their OWN session started and
         //    only trusts opponent data whose stamp is newer than it.
         let mpSessionStartedAt = 0;
-        function mpSessionMark() {
+        function mpSessionMark(keepDecks419) {
             mpSessionStartedAt = Date.now();
+            mpOppBase419 = null;   // [R8Q-419] phiên mới: lấy lại mốc dữ liệu đối thủ
             mpRoundNumber = 1;
             mpInPickPhase = false; _mpPickWdT0 = 0;
-            if (mpMySide === 'left') { mpDeckLeft = []; mpDeckSkinsLeft = {}; }
-            else { mpDeckRight = []; mpDeckSkinsRight = {}; }
+            // ⛓️ [R8Q-419] keepDecks419 = màn chọn bóng CỦA CHÍNH PHIÊN này vẫn cần đúng 3 quân
+            //    đã chốt. Xoá ở đây là sang hiệp lưới chọn trống, không bấm được, trận chết.
+            if (!keepDecks419) {
+                if (mpMySide === 'left') { mpDeckLeft = []; mpDeckSkinsLeft = {}; }
+                else { mpDeckRight = []; mpDeckSkinsRight = {}; }
+            }
             try { if (mpRoomId) CloudMP.writeRoom(mpRoomId, { ['sess_' + mpMySide]: mpSessionStartedAt }).catch(() => {}); } catch (e) {}
             return mpSessionStartedAt;
         }
         window.mpSessionMark = mpSessionMark;
         // is the data in this room written by THIS session (and not by the previous match)?
+        // ⛓️ [R8Q-419] DỮ LIỆU PHÒNG PHẢI ĐỌC ĐƯỢC DẪN HAI ĐỒNG HỒ KHÁC NHAU.
+        //   Hai máy là hai cái điện thoại, đồng hồ lệch nhau vài phút là chuyện bình thường, mà
+        //   quy tắc cũ chỉ tin timestamp LỚN HƠN (đồng hồ của CHÍNH máy này - 20s) ⇒ bên có đồng
+        //   hồ chạy chậm hơn sẽ bị coi là "dữ liệu trận trước", vòng poll chờ mãi, người chơi kẹt
+        //   ở bảng chọn bóng. Cách an toàn hơn: so dữ liệu của đối thủ với CHÍNH nó lúc phiên của
+        //   ta bắt đầu (mốc cơ sở), không cần hai đồng hồ khớp nhau.
+        let mpOppBase419 = null;
         function mpRoomIsFresh(r, extraStamp) {
             if (!r) return false;
             const oppSide = mpMySide === 'left' ? 'right' : 'left';
             const stamp = Number(r['sess_' + oppSide] || r['deckAt_' + oppSide] || 0);
-            // a stamp from the PREVIOUS match is worthless: this room object is reused, and so
-            // is the opponent (the whole bug). Anything written before my own session began
-            // with a comfortable 20 s of slack cannot belong to this fight.
             if (!stamp) return false;
+            const dNow419 = r.decks && r.decks[oppSide];
+            const hasDeck419 = !!(Array.isArray(dNow419) && dNow419.length === 3);
+            if (mpOppBase419 === null) {
+                mpOppBase419 = { sess: Number(r['sess_' + oppSide] || 0), hadDeck: hasDeck419 };
+            }
+            // (a) đối thủ ghi TIẾP sau khi phiên của ta bắt đầu ⇒ dữ liệu của trận này, chắc chắn.
+            if (stamp > mpOppBase419.sess) return true;
+            // (b) lúc ta vào phòng mà đối thủ CHƯA có đội hình ⇒ đội hình đang có không thể là đồ cũ.
+            if (!mpOppBase419.hadDeck && hasDeck419) return true;
+            // (c) đường cũ: hai máy trùng giờ thì vẫn dùng được.
             const edge = (mpSessionStartedAt ? mpSessionStartedAt - 20000 : 0);
             if (stamp < edge) return false;
             const own = Number(extraStamp || 0);
@@ -121276,18 +121841,21 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
             }
             return out;
         }
-        function _mpRestoreVal(val) {
+        function _mpRestoreVal(val, depth419) {
+            // [R8Q-419] _mpCleanVal cắt ở depth 4, NHƯNG paket từ một bản khác
+            //    (hai máy chạy hai bản là chuyện bình thường ở mode phòng) vẫn có thể lồng
+            //    sâu hoặc có vòng ⇒ phải có trần, không để nổ RangeError giữa trận.
             if (val === null || val === undefined || typeof val !== 'object') return val;
             if (val.__bRef === 'L') return typeof ballLeft !== 'undefined' ? ballLeft : null;
             if (val.__bRef === 'R') return typeof ballRight !== 'undefined' ? ballRight : null;
-            if (Array.isArray(val)) return val.map(_mpRestoreVal);
+            if (Array.isArray(val)) return val.map(function (x419) { return _mpRestoreVal(x419, (depth419 || 0) + 1); });
             const cmap = _getMpClassMap();
             const obj = (val._cls && cmap[val._cls]) ? Object.create(cmap[val._cls].prototype) : {};
             const keys = Object.keys(val);
             for (let i = 0; i < keys.length; i++) {
                 const k = keys[i];
                 if (k === '_cls') continue;
-                obj[k] = _mpRestoreVal(val[k]);
+                obj[k] = _mpRestoreVal(val[k], (depth419 || 0) + 1);
             }
             return obj;
         }
@@ -121324,7 +121892,7 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
                     b._mpAngles[k] = s[k];
                     continue;
                 }
-                b[k] = _mpRestoreVal(s[k]);
+                b[k] = _mpRestoreVal(s[k], 0);
             }
             if (typeof prevHp === 'number' && typeof b.hp === 'number' && prevHp - b.hp >= 6 && typeof particles !== 'undefined' && particles.length < 160) {
                 for (let k = 0; k < 4; k++) {
@@ -121370,10 +121938,17 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
                 if (msg.gs === 'PLAYING' && gameState === 'PLAYING') {
                     const _hpFix = (b, hp) => {
                         if (!b || typeof hp !== 'number' || !isFinite(hp)) return;
-                        if (Math.abs(b.hp - hp) > 60) b.hp = hp;   // only a real desync, never per-frame
+                        // [R8Q-419] LEFT lµ b¶n quyÒn: lÖch >4 m¸u lµ söa NGAY. Ng−ìng cò 60
+                        //    khiÕn hai mµn h×nh lÖch nhau c¶ hiÖp (trong ¶nh: 946 vs 1000 = 54 nªn kh«ng söa).
+                        if (Math.abs(b.hp - hp) > 4) b.hp = hp;
                     };
                     _hpFix(ballLeft, msg.lhp);
                     _hpFix(ballRight, msg.rhp);
+                        // [R8Q-419] thanh máu còn phải DÀI NHƯ NHAU: maxHp + khiên ngựa theo bản quyền
+                        const _mx419 = (b, v) => { if (b && typeof v === 'number' && v > 0 && b.maxHp !== v) { b.maxHp = v; if (typeof b.hpDisplayMax !== 'undefined') b.hpDisplayMax = v; } };
+                        _mx419(ballLeft, msg.lmx); _mx419(ballRight, msg.rmx);
+                        const _mh419 = (b, v) => { if (b && typeof v === 'number' && v >= 0 && typeof b.mountHp === 'number' && Math.abs(b.mountHp - v) > 4) b.mountHp = v; };
+                        _mh419(ballLeft, msg.lmh); _mh419(ballRight, msg.rmh);
                 }
             }
         }
@@ -121611,7 +122186,11 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
                 ry: ballRight ? Math.round(ballRight.y * 10) / 10 : 250,
                 rvx: ballRight ? Math.round((ballRight.vx || 0) * 100) / 100 : 0,
                 rvy: ballRight ? Math.round((ballRight.vy || 0) * 100) / 100 : 0,
-                rhp: ballRight ? Math.round(ballRight.hp) : 0
+                rhp: ballRight ? Math.round(ballRight.hp) : 0,
+                lmh: ballLeft ? Math.round(Math.max(0, Number(ballLeft.mountHp) || 0)) : 0,
+                rmh: ballRight ? Math.round(Math.max(0, Number(ballRight.mountHp) || 0)) : 0,
+                lmx: ballLeft ? Math.round(Number(ballLeft.maxHp) || 0) : 0,
+                rmx: ballRight ? Math.round(Number(ballRight.maxHp) || 0) : 0
             };
             if (typeof CloudMP !== 'undefined' && CloudMP.bc) {
                 CloudMP.bc.postMessage({ type: 'MP_FAST_STATE', topic: _mpStateTopic, pkt });
@@ -122175,6 +122754,11 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
         function handlePickPhaseOppForfeit(reasonText) {
             if (!mpRoomId || mpMatchEnded || (!mpInPickPhase && activeMatchContext !== 'multiplayer')) return;
             cleanupMultiplayerSession(false);
+            // ⛓️ [R8Q-419] đối thủ thoát lúc ĐANG CHỌN BÓNG ⇒ phải đóng modal chọn,
+            //    nếu không người chơi kẹt lại ở bảng chọn y như trong ảnh.
+            try { const pm410 = document.getElementById('pickBanModal'); if (pm410) pm410.classList.add('hidden'); } catch (e) { }
+            try { mpDraftHideExit409(); } catch (e) { }
+            try { npaSyncExit419(); } catch (e) { }
             endMultiplayerMatch(true, reasonText || `${mpCurrentOpponent || 'Đối thủ'} đã thoát khi chọn bóng`);
         }
         function startPickHb() {
@@ -122190,7 +122774,7 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
         }
         window.addEventListener('pagehide', () => {
             if (mpRoomId && (mpInPickPhase || activeMatchContext === 'multiplayer')) {
-                const payload = { forfeit: mpMySide, closed: true, updatedAt: Date.now() };
+                const payload = { forfeit: mpMySide, closed: true, updatedAt: Date.now(), left: { side: mpMySide, where: 'pagehide', at: Date.now() } };
                 if (CloudMP.mode() === 'local' && typeof fetch === 'function') {
                     const cached = RelayNet.getCached('npa_v2/rooms/' + mpRoomId) || {};
                     const body = JSON.stringify(Object.assign({}, cached, payload));
@@ -122215,8 +122799,8 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
             isMatchPaused = true;
             try { endStingerHint = !!playerWon; } catch (e) {}
             gameState = 'ENDED';
-            if (window.trackBpMissionProgress) { window.trackBpMissionProgress('play', 1); window.trackBpMissionProgress('mp', 1); if (playerWon) window.trackBpMissionProgress('win', 1); }
-            if (window.trackDailyMission) {
+            if (mpRanked && window.trackBpMissionProgress) { window.trackBpMissionProgress('play', 1); window.trackBpMissionProgress('mp', 1); if (playerWon) window.trackBpMissionProgress('win', 1); }
+            if (mpRanked && window.trackDailyMission) {   // [R8Q-419]
                 window.trackDailyMission('mp', 1);
                 if (typeof matchElapsedSec !== 'undefined' && matchElapsedSec >= 60) window.trackDailyMission('survive60', 1);
                 if (typeof ballLeft !== 'undefined' && typeof ballRight !== 'undefined' && ballLeft && ballRight) {
@@ -122227,17 +122811,39 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
             if (!playerData.stats) playerData.stats = { mpMatches: 0, mpWins: 0, sandboxMatches: 0 };
             playerData.stats.mpMatches = (playerData.stats.mpMatches || 0) + 1;
             try { bp33Touch33('mp'); } catch (e) { }   // 🏆 [R8Q-401s] mua nay co dau mang
-            if (playerWon) {
-                playerData.stats.mpWins = (playerData.stats.mpWins || 0) + 1;
-                playerData.elo += 8;
-                playerData.coins += 900;
-                document.getElementById('matchResultTitle').textContent = mEndDict.mpVictoryTitle || '🏆 VICTORY!';
-                document.getElementById('matchResultDesc').textContent = `${reasonText ? reasonText + ' | ' : ''}${(mEndDict.rankGainFmt || '{sign}{n} rank · {rank}').replace('{sign}', '+').replace('{n}', '8').replace('{rank}', rankText32(playerData.elo))} | +900 🪙`;   // 🎖️ [R8Q-401r]
+            // ═════ ⛓️ [R8Q-419] BẢNG PHẠT/THƯỞNG MỚI ═════
+            //  · PHÒNG RIÊNG (mpRanked = false): không cộng/trừ rank, không xu, không cộng nhiệm vụ.
+            //  · AFK để AI cầm thay tới hết trận (penalty 'hard'): thắng ⇒ 0 điểm · thua ⇒ trừ ×2 (12).
+            //  · Về giành lại trong 60s (penalty 'soft') hoặc không AFK ⇒ mức thường (+8 / −6).
+            if (playerWon) playerData.stats.mpWins = (playerData.stats.mpWins || 0) + 1;
+            const unranked419 = !mpRanked;
+            const aiHard419 = !!(typeof AFKL !== 'undefined' && AFKL.aiEver && AFKL.penalty === 'hard');
+            const aiSoft419 = !!(typeof AFKL !== 'undefined' && AFKL.aiEver && AFKL.penalty === 'soft');
+            let dElo = 0, dCoins = 0, why419 = '';
+            if (unranked419) {
+                dElo = 0; dCoins = 0;
+                why419 = tUI('🔒 Phòng riêng — không tính rank/xu/nhiệm vụ', '🔒 Private room — no rank, coins or missions');
+            } else if (aiHard419) {
+                dElo = playerWon ? 0 : -12;
+                why419 = playerWon
+                    ? tUI('🤖 AI thắng thay — không cộng điểm', '🤖 AI won for you — no rank gain')
+                    : tUI('🤖 AFK ⇒ AI thua — trừ ×2 điểm', '🤖 AFK (AI lost) — double deduction');
+            } else if (aiSoft419) {
+                dElo = playerWon ? 8 : -6;
+                why419 = tUI('🎮 Về kịp trong 60s — phạt giảm nhẹ', '🎮 Back in time — penalty softened');
             } else {
-                playerData.elo = Math.max(300, playerData.elo - 6);
-                document.getElementById('matchResultTitle').textContent = mEndDict.mpDefeatTitle || '💀 DEFEAT!';
-                document.getElementById('matchResultDesc').textContent = `${reasonText ? reasonText + ' | ' : ''}${(mEndDict.rankGainFmt || '{sign}{n} rank · {rank}').replace('{sign}', '-').replace('{n}', '6').replace('{rank}', rankText32(playerData.elo))} · ${mEndDict.rankMinWord || mEndDict.minEloWord || 'Min rank 300'}`;   // 🎖️ [R8Q-401r]
+                dElo = playerWon ? 8 : -6;
             }
+            if (dElo > 0) { playerData.elo += dElo; dCoins = 900; }
+            else if (dElo < 0) playerData.elo = Math.max(300, playerData.elo + dElo);
+            if (dCoins) playerData.coins += dCoins;
+            const mRankTxt = (dElo === 0)
+                ? (why419 || tUI('0 Tước Vị', '0 rank'))
+                : (mEndDict.rankGainFmt || '{sign}{n} rank · {rank}').replace('{sign}', dElo > 0 ? '+' : '−').replace('{n}', String(Math.abs(dElo))).replace('{rank}', rankText32(playerData.elo));
+            document.getElementById('matchResultTitle').textContent = playerWon
+                ? (mEndDict.mpVictoryTitle || '🏆 THẮNG!') : (mEndDict.mpDefeatTitle || '💀 THẤT BẠI!');
+            document.getElementById('matchResultDesc').textContent =
+                (reasonText ? reasonText + ' | ' : '') + mRankTxt + (why419 && dElo !== 0 ? ' | ' + why419 : '');
             savePlayerData();
             const resAddBtn = document.getElementById('btnResultAddFriend');
             if (mpFriendState === 'accepted' || (mpCurrentOpponent && playerData.friends.some(f => f.name === mpCurrentOpponent))) {
@@ -122253,8 +122859,11 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
             document.getElementById('matchResultModal').classList.remove('hidden');
         }
 
-        const origHandleFinisher = handleFinisherLogic;
-        handleFinisherLogic = function(dt, rawDt) {
+        // [R8Q-419] guard chống nạp 2 lần: nếu wrapper đã dán thì giữ hàm gốc, không tự gọi nhau
+        const origHandleFinisher = (handleFinisherLogic && handleFinisherLogic.__npa419 === true && handleFinisherLogic.__npa419Prev)
+            ? handleFinisherLogic.__npa419Prev : handleFinisherLogic;
+        handleFinisherLogic = function(dt, rawDt) {   // [R8Q-419] wrapper duy nhất, có nhãn ở cuối khối
+            // [R8Q-419] nhãn chống wrap-đúp (wrap-đúp = tự gọi = nổ stack)
             const prevState = gameState;
             origHandleFinisher(dt, rawDt);
             if (prevState !== 'ENDED' && gameState === 'ENDED' && activeMatchContext !== 'lobby') {
@@ -135581,13 +136190,17 @@ PURG6_BIRD.strikeR2 = PURG6_BIRD.r + 6;
 // ⚔️ [R8Q-298] FLOOR 3 = PRIMARY TARGETS. Two shared readers so every damage source in the
 //    game (balls, AoE fields, companions, relics, equipment, DoTs) can find the live falcons and
 //    know which side a body fights for — the hidden Axe Hunter host is NEVER a target.
-function purg6IsPlayerEntity(ent) {
+function purg6IsPlayerEntity(ent, d419) {
+    // ⛓️ [R8Q-419] đi theo chuỗi .owner mà KHÔNG có trần độ sâu. Sau khi _unpackMpBall phục hồi
+    //   __bRef, hai thân bóng có thể trỏ owner vào nhau ⇒ đệ quy vô hạn ⇒ đúng cái toast đỏ
+    //   "Uncaught RangeError: Maximum call stack size exceeded" người chơi thấy ở màn phòng.
     if (!ent || typeof ent !== 'object') return false;
+    if ((d419 || 0) > 12) return false;
     if (typeof ballLeft !== 'undefined' && ent === ballLeft) return true;
     if (ent._purgPlayer === true) return true;
     if (ent._purgEnemy === true || ent._purg6Bird === true) return false;
     if (typeof ent.side === 'string') return ent.side === 'left';
-    if (ent.owner && typeof ent.owner === 'object') return purg6IsPlayerEntity(ent.owner);
+    if (ent.owner && ent.owner !== ent && typeof ent.owner === 'object') return purg6IsPlayerEntity(ent.owner, (d419 || 0) + 1);
     return false;
 }
 function purg6LiveFalcons(from) {
@@ -135837,7 +136450,13 @@ function purg6SetupBirds(host, w) {
     } catch (e) { }
     // Keep direct projectile hits from double-counting the hidden aggregate; falcons receive them via updateFalcon.
     try {
-        const _p6origAd = host.applyDamage;
+        // ⛓️ [R8Q-419] CHỐT CHỐNG BỌC ĐÚP: bản cũ lấy host.applyDamage HIỆN TẠI làm 'gốc' rồi gán
+        //    wrapper mới ⇒ mỗi lần dựng lại bầy là THÊM một lớp; một đòn sát thương phải nhảy qua
+        //    N lớp ⇒ đúng cái toast 'Maximum call stack size exceeded' người chơi thấy ở phòng.
+        if (!host.__p6adOrig419) host.__p6adOrig419 = host.applyDamage;
+        if (host.__p6adWrapped419 === true) throw new Error('already wrapped');
+        host.__p6adWrapped419 = true;
+        const _p6origAd = host.__p6adOrig419;
         host.applyDamage = function (dmg, dx, dy, isTrue, owner) {
             try {
                 const pc = (typeof _eqProjectileContext !== 'undefined' && _eqProjectileContext) ? _eqProjectileContext : null;
@@ -138399,8 +139018,8 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                 try {
                     AFKL.pausedAt = Date.now();
                     if (typeof afkShowBanner === 'function' && afkMatchLive()) {
-                        afkShowBanner('local', tUI('⏸️ Đang tạm dừng — 10s không làm gì sẽ bị xử thua',
-                                                   '⏸️ Paused — 10s without input forfeits'), false);
+                        afkShowBanner('local', tUI('⏸️ Đang tạm dừng — ' + AFK_TAKEOVER_SEC + 's không điều khiển thì AI sẽ cầm thay',
+                                                   '⏸️ Paused — ' + AFK_TAKEOVER_SEC + 's idle hands your ball to the AI'), false);
                     }
                 } catch (e) {}
                 const pModal = document.getElementById('pauseModal');
@@ -138468,7 +139087,8 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                 document.getElementById('pauseModal').classList.add('hidden');
                 if (activeMatchContext === 'multiplayer') {
                     if (mpRoomId) {
-                        const fPayload = { forfeit: mpMySide, closed: true, updatedAt: Date.now() };
+                        const fPayload = { forfeit: mpMySide, closed: true, updatedAt: Date.now(), left: { side: mpMySide, where: 'match', by: (playerData && playerData.name) || '', at: Date.now() } };
+                        try { mpAnnounceLeave419('match'); } catch (e) { }
                         CloudMP.writeRoom(mpRoomId, fPayload).catch(() => {});
                         if (CloudMP.mode() === 'local' && typeof fetch === 'function') {
                             fetch('https://ntfy.sh/npa_arena_v2_npa_v2_rooms_' + mpRoomId.replace(/[^a-zA-Z0-9_-]/g, '_'), {
@@ -138520,6 +139140,16 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                             : await CloudMP.readRoom(mpRoomId);
                         if (sess !== mpSessionSeq || mpMatchEnded || !mpRoomId || activeMatchContext !== 'multiplayer' || !room) return;
                         if (((room.forfeit && room.forfeit === oppSide) || (room.closed && room.forfeit !== mpMySide)) && gameState !== 'ENDED') {
+                            // ⛓️ [R8Q-419] bản cũ chỉ mở bảng KẾT QUẢ; nếu người chơi đang ở màn chọn
+                            //    bóng thì modal kẹt lại y như trong ảnh ⇒ đóng sạch + toast ngay.
+                            const wWhere = (room.left && room.left.where) || 'match';
+                            const wTxt = wWhere === 'draft' ? 'khi đang chọn bóng' : (wWhere === 'room' ? 'khỏi phòng' : 'giữa trận');
+                            try {
+                                showGameToast(tUI('🚪 ' + (mpCurrentOpponent || 'Đối thủ') + ' đã thoát ' + wTxt + ' — bạn thắng trận này',
+                                    '🚪 ' + (mpCurrentOpponent || 'Opponent') + ' left (' + wWhere + ') — you win this match'), 'success');
+                            } catch (e) { }
+                            try { const pm419 = document.getElementById('pickBanModal'); if (pm419) pm419.classList.add('hidden'); } catch (e) { }
+                            try { mpDraftHideExit409(); } catch (e) { }
                             endMultiplayerMatch(true, `${mpCurrentOpponent} đã thoát trận`);
                             return;
                         }
@@ -138558,7 +139188,7 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
             }
 
             // Private Room: Invite Friend (Create Private Code) & Join by Code
-            let privRoomCode = null, privIsHost = false, privPollTimer = null;
+            let privRoomCode = null, privIsHost = false, privPollTimer = null, _privFoeWas419 = false, _privLeftSeen419 = 0;
             // ==================================================================================
             // [MP-INVITE] Invite a friend straight into the room — no code to type.
             //   1. the host taps a friend in the room modal;
@@ -139155,6 +139785,7 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                 privRoomCode = code;
                 privIsHost = isHost;
                 mpRoomId = 'priv_' + code;
+                mpRanked = false; mpRoomKind = 'private';   // ⛓️ [R8Q-419] phòng riêng: không rank/xu/nhiệm vụ
                 mpMySide = isHost ? 'left' : 'right';
                 mpFriendState = 'none';
                 mpHandledEvents.clear();
@@ -139193,6 +139824,22 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                             CloudMP.writeRoom(mpRoomId, hb).catch(() => {});
                         }
                         renderPrivateRoomUI(room);
+                        // ⛓️ [R8Q-419] ghế đối thủ TRỐNG BẤT NGỜ (thoát phòng / bị đá) ⇒ nói cho người
+                        //    chơi biết ngay, đừng để họ nhìn bảng "đang chờ" mãi.
+                        try {
+                            const foe419 = isHost ? room.right : room.left;
+                            if (_privFoeWas419 && !foe419) {
+                                showGameToast(tUI('🚪 ' + (mpCurrentOpponent || 'Đối thủ') + ' đã rời phòng', '🚪 Opponent left the room'), 'info');
+                            }
+                            _privFoeWas419 = !!foe419;
+                            const lf419 = room.left && room.left.where === 'room' ? room.left : (room.right && room.right.where === 'room' ? room.right : null);
+                            if (lf419 && lf419.at && (Date.now() - Number(lf419.at) < 20000)
+                                && String(lf419.side) === String(isHost ? 'right' : 'left') && _privLeftSeen419 !== Number(lf419.at)) {
+                                _privLeftSeen419 = Number(lf419.at);
+                                showGameToast(tUI('🚪 ' + ((lf419.by || mpCurrentOpponent || 'Đối thủ')) + ' đã thoát phòng',
+                                    '🚪 ' + (lf419.by || 'Opponent') + ' left the room'), 'info');
+                            }
+                        } catch (e) { }
                         if (room.started) {
                             clearInterval(privPollTimer); privPollTimer = null;
                             const opp = isHost ? room.right : room.left;
@@ -139338,11 +139985,20 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
             document.getElementById('btnLeavePrivateRoom').onclick = async () => {
                 audio.playClick();
                 if (privPollTimer) { clearInterval(privPollTimer); privPollTimer = null; }
+                const who419 = (playerData && playerData.name) || '';
+                const at419 = Date.now();
                 if (mpRoomId) {
-                    if (privIsHost) await CloudMP.writeRoom(mpRoomId, { closed: true }).catch(() => {});
-                    else await CloudMP.writeRoom(mpRoomId, { right: null }).catch(() => {});
+                    // ⛓️ [R8Q-419] bản cũ: khách thoát chỉ ghi { right: null } ⇒ chủ phòng KHÔNG thấy gì,
+                    //    phòng treo "đang chờ bạn vào". Nay mọi lối thoát đều ghi left:{...} kèm lý do.
+                    if (privIsHost) {
+                        await CloudMP.writeRoom(mpRoomId, { closed: true, left: { side: 'left', where: 'room', by: who419, at: at419 } }).catch(() => { });
+                    } else {
+                        await CloudMP.writeRoom(mpRoomId, { right: null, left: { side: 'right', where: 'room', by: who419, at: at419 } }).catch(() => { });
+                    }
+                    try { mpAnnounceLeave419('room'); } catch (e) { }
                 }
                 document.getElementById('privateRoomModal').classList.add('hidden');
+                try { npaSyncExit419(); } catch (e) { }
             };
             document.getElementById('btnStartPrivateMatch').onclick = async () => {
                 if (!privIsHost || !mpRoomId) return;
@@ -139493,6 +140149,7 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
             };
 
             function onRealPlayerMatched() {
+                mpRanked = true; mpRoomKind = 'queue';   // [R8Q-419] đấu ngẫu nhiên vẫn xếp hạng
                 const sess = ++mpSessionSeq;
                 mpMatchEnded = false;
                 mpSessionMark();   // ⏱️ [R8J] a brand-new session: nothing older is trusted
@@ -139591,7 +140248,7 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                                 }
                                 return;
                             }
-                            const safeOppEquipment=hasOppDeck ? validateEquipmentDeckSnapshot(r['equipment_'+oppSide],r.decks[oppSide]) : null;
+                            const safeOppEquipment=hasOppDeck ? mpOppGear419(r,oppSide,r.decks[oppSide]) : null;   // [R8Q-419]
                             if (hasOppDeck && safeOppEquipment) {
                                 if(oppSide==='left') mpEquipmentLeft=safeOppEquipment;else mpEquipmentRight=safeOppEquipment;
                                 if(mpEquipmentWaitTimer){clearTimeout(mpEquipmentWaitTimer);mpEquipmentWaitTimer=null;}
@@ -139610,7 +140267,7 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                                 showGameToast(tUI('Đối thủ chưa vào phòng kịp, đã hoàn 300 🪙 — đang quay lại sảnh!', 'Your opponent did not join in time, 300 🪙 refunded — back to lobby!'), 'info');
                                 return;
                             }
-                            if (oppSeenInRoom && Date.now() - waitDeckAt > 45000 && (!oppHb || Date.now() - oppHb > 25000)) {
+                            if (oppSeenInRoom && (Date.now() - waitDeckAt > 45000 || (Date.now() - waitDeckAt > 20000 && (!oppHb || Date.now() - oppHb > 25000))) && !mpOppGear419(r, oppSide, (r.decks && r.decks[oppSide]) || [])) {
                                 handlePickPhaseOppForfeit(`${mpCurrentOpponent} mất kết nối trước trận`);
                             }
                         } catch (e) {}
@@ -139853,7 +140510,7 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                 document.getElementById('pickBanTitle').textContent = tUI(`BƯỚC 1: CHỌN ĐỘI HÌNH 3 QUÂN (${sideLabel})`, `STEP 1: PICK YOUR 3-BALL DECK (${sideLabel})`);
                 document.getElementById('pickBanOpponentInfo').textContent = String((I18N[playerData.lang] || I18N.en).oppRankFmt || 'Opponent: {name} · {rank}')
                     .replace('{name}', mpCurrentOpponent).replace('{rank}', rankText32(mpOppElo));   // 🎖️ [R8Q-401r]
-                document.getElementById('btnConfirmPickBan').textContent = 'XONG';
+                document.getElementById('btnConfirmPickBan').textContent = tUI('XONG · VÀO TRẬN', 'DONE · ENTER');
                 const squadDeck = getMpLobbyPreviewDeck();
                 let picked = [...squadDeck];
                 let pickedSkins = {};
@@ -139893,9 +140550,13 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                     else btn.textContent = meta ? meta.name : id;
                     btn.onclick = () => {
                         audio.playClick();
-                        const idx = picked.indexOf(id);
-                        if (idx >= 0) {
-                            if (picked.length > 1) picked.splice(idx, 1);
+                        // ⛓️ [R8Q-419] đội hình MẶC ĐỊNH đã đủ 3 bóng ⇒ chạm vào bóng đang chọn trước
+                        //    đây làm nó BỊ GỠ (người chơi thấy "chọn xong mà chẳng vào trận"). Nay chạm
+                        //    = bóng đó CÓ MẶT trong đội hình; đủ 3 rồi thì đẩy bóng cũ nhất ra sau.
+                        const i419 = picked.indexOf(id);
+                        if (i419 >= 0) {
+                            picked.splice(i419, 1);
+                            picked.push(id);
                         } else {
                             if (picked.length >= 3) picked.shift();
                             picked.push(id);
@@ -139987,7 +140648,7 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                                 handlePickPhaseOppForfeit(`${mpCurrentOpponent} đã thoát khi chọn bóng`);
                                 return;
                             }
-                            const safeOppEquipment=r && r.decks && Array.isArray(r.decks[oppSide]) ? validateEquipmentDeckSnapshot(r['equipment_'+oppSide],r.decks[oppSide]) : null;
+                            const safeOppEquipment=r && r.decks && Array.isArray(r.decks[oppSide]) ? mpOppGear419(r,oppSide,r.decks[oppSide]) : null;   // [R8Q-419]
                             if (safeOppEquipment) {
                                 if(oppSide==='left') mpEquipmentLeft=safeOppEquipment;else mpEquipmentRight=safeOppEquipment;
                                 if(mpEquipmentWaitTimer){clearTimeout(mpEquipmentWaitTimer);mpEquipmentWaitTimer=null;}
@@ -140001,7 +140662,8 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                                 return;
                             }
                             const oppHb = r && r['hb_' + oppSide];
-                            if (Date.now() - waitStartedAt > 20000 && (!oppHb || Date.now() - oppHb > 15000)) {
+                            // [R8Q-419] 20s không thấy đối thủ chốt ⇒ báo mất kết nối, đóng modal.
+                            if (Date.now() - waitStartedAt > 20000 && (!oppHb || Date.now() - oppHb > 15000 || (r && !mpFreshOppDeck(r)))) {
                                 clearInterval(mpPickPollTimer); mpPickPollTimer = null;   // [R8Q-409] stop polling once the match is decided
                                 handlePickPhaseOppForfeit(`${mpCurrentOpponent} m\u1ea5t k\u1ebft n\u1ed1i khi ch\u1ecdn b\u00f3ng`);
                                 return;
@@ -140011,27 +140673,45 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                 };
                 // wall-clock driven so a weak machine (or a stalled frame) can never stretch the draft
                 pickBanInterval = setInterval(() => {
-                    const elapsed = (Date.now() - _draftStartAt) / 1000;
-                    sec = Math.max(0, Math.ceil(10 - elapsed));
-                    document.getElementById('pickBanTimer').textContent = `${sec}s`;
+                    // ⛓️ [R8Q-419] BỎ ĐỒNG HỒ 10s "hết giờ là thua". Bấm XONG là vào trận.
+                    //    Vòng này chỉ còn hai việc: hiện trạng thái chọn, và chống treo
+                    //    (150s không ai chốt ⇒ điền ngẫu nhiên rồi vào tiếp, KHÔNG xử thua ai).
+                    const el419 = (Date.now() - _draftStartAt) / 1000;
+                    const tEl = document.getElementById('pickBanTimer');
+                    if (tEl) {
+                        const txt = confirmed
+                            ? tUI('✔ ĐÃ CHỐT — đang vào trận', '✔ LOCKED — entering')
+                            : (picked.length >= 3
+                                ? tUI('✪ SẴN SÀNG · bấm XONG', '✪ READY · press DONE')
+                                : tUI('✠ CHỌN ' + picked.length + '/3', '✠ PICK ' + picked.length + '/3'));
+                        if (tEl.textContent !== txt) tEl.textContent = txt;
+                    }
                     const bar = document.getElementById('pickBanTimerBar');
-                    // 🚀 [R8Q-105] chỉ ghi khi % thật sự đổi
-                if (bar) { const _w = `${Math.max(0, Math.min(100, (1 - elapsed / 10) * 100))}%`;
-                    if (bar.__vkW !== _w) { bar.__vkW = _w; bar.style.width = _w; } }
-                    if (elapsed >= 10) finishSquad(true);
-                }, 100);
+                    if (bar) {
+                        const w419 = Math.max(0, Math.min(100, Math.round(picked.length / 3 * 100))) + '%';
+                        if (bar.__vkW !== w419) { bar.__vkW = w419; bar.style.width = w419; }
+                    }
+                    if (el419 >= 150 && !finished) finishSquad(true);
+                }, 250);
                 document.getElementById('btnConfirmPickBan').onclick = () => {
-                    try { audio.playClick(); } catch (e) {}
+                    try { audio.playClick(); } catch (e) { }
+                    // ⛓️ [R8Q-419] XONG = VÀO TRẬN NGAY. Bản cũ chỉ ghi confirmed rồi bắt người chơi
+                    //    ngồi đợi hết đồng hồ 10s (màn hình "LOCKED IN — waiting for the timer").
+                    if (picked.length < 3) {
+                        try { showGameToast(tUI('🔎 Chọn đủ 3 bóng đã — chạm thêm vào ô', 'Pick all 3 balls first'), 'error'); } catch (e) { }
+                        return;
+                    }
                     confirmed = true;
                     const btn = document.getElementById('btnConfirmPickBan');
-                    if (btn) { btn.textContent = tUI('\u0110\u00c3 CH\u1ed0T \u2014 ch\u1edd h\u1ebft gi\u1edd', 'LOCKED IN \u2014 waiting for the timer'); btn.disabled = true; }
-                    mpDraftSetExit409('draft_locked');   // [R8Q-409] locked in \u2260 trapped: leave must stay possible
+                    if (btn) { btn.textContent = tUI('⏳ ĐANG VÀO TRẬN...', '⏳ ENTERING...'); btn.disabled = true; }
+                    mpDraftSetExit409('draft_locked');
+                    try { finishSquad(false); } catch (e) { console.warn('[R8Q-419] finishSquad', e); }
                 };
                 modal.classList.remove('hidden');
                 updateMpPickSlotPreviews(picked, null, true, pickedSkins, onPickSlotSkinChange);
             }
 
-            window.openMpRoundPickModal = function(mode = 'both_pick', survivingBallId = null) {
+            window.openMpRoundPickModal = function(mode = 'both_pick', survivingBallId = null, deckHint419 = null) {
                 const modal = document.getElementById('pickBanModal');
                 const grid = document.getElementById('pickBanGrid');
                 const enemyBox = document.getElementById('pickBanEnemyDeckBox');
@@ -140040,6 +140720,19 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                 const revealText = document.getElementById('pickBanRevealText');
                 const confirmBtn = document.getElementById('btnConfirmPickBan');
 
+                // ⛓️ [R8Q-419] LỖI CHẾT TRẬN: openPickNextBallModal() có truyền đội hình của mình
+                //    vào tham số thứ ba nhưng hàm này CHƯA TỪNG nhận tham số đó; trong khi
+                //    mpSessionMark() (chạy ở màn draft và ngay dưới đây) đã xoá sạch
+                //    mpDeckLeft/mpDeckRight của phe mình. Hệ quả: sang hiệp 2 lưới chọn bóng TRỐNG,
+                //    không bấm được gì, đồng hồ về 0 và màn hình kẹt — đúng cái ảnh người dùng gửi.
+                //    Nay: nhận hint, khôi phục mảng toàn cục TRƯỚC khi đọc, và không tự xoá nữa.
+                try {
+                    const hint419 = (Array.isArray(deckHint419) && deckHint419.length) ? deckHint419.slice() : null;
+                    if (hint419) {
+                        if (mpMySide === 'left' && !(Array.isArray(mpDeckLeft) && mpDeckLeft.length)) mpDeckLeft = hint419;
+                        if (mpMySide === 'right' && !(Array.isArray(mpDeckRight) && mpDeckRight.length)) mpDeckRight = hint419;
+                    }
+                } catch (e) { }
                 const myDeck = mpMySide === 'left' ? mpDeckLeft : mpDeckRight;
                 const oppDeck = mpMySide === 'left' ? mpDeckRight : mpDeckLeft;
                 const oppSide = mpMySide === 'left' ? 'right' : 'left';
@@ -140187,9 +140880,9 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                 modal.classList.remove('hidden');
                 renderChoices();
 
-                let sec = 15;
+                let sec = 25;   // [R8Q-419] đủ lâu cho điện thoại; hết giờ chỉ TỰ CHỌN NGẪU NHIÊN, không mất trận
                 document.getElementById('pickBanTimer').textContent = `${sec}s`;
-                mpSessionMark();   // [R8J] my session owns this round pick
+                mpSessionMark(true);   // [R8Q-419] giữ đội hình: hiệp này chọn bóng từ chính 3 quân đã chốt
                 // [R8Q-409] same trap in the round picker: the mark clears mpInPickPhase, so the
                 //   "waiting for the opponent to finish picking" poll returned forever and the
                 //   screen hung on the waiting message with a stopped clock.
@@ -149859,6 +150552,7 @@ const tier = typeof getEloTierInfo === 'function' ? getEloTierInfo(elo) : { labe
                     try { console.error('[NPA] ' + msg, ev.error || ev); } catch (e) { }
                     if (budget >= 3) { noteSuppressed(); return; }                  // gio hanh toast loi
                     budget++;
+                    try { window.__lastJsError = { msg: msg, fr: fr, at: Date.now(), stack: String((ev.error && ev.error.stack) || '').split('\n').slice(0, 14).join(' | ') }; } catch (e0) { }   // [R8Q-419] để probe đọc được
                     if (typeof showGameToast === 'function') {
                         showGameToast(('JS Error: ' + msg + (fr ? '  \u27e8' + fr + '\u27e9' : '')).slice(0, 220), 'error');
                     }
@@ -150735,5 +151429,5 @@ html.npa-hud36-edit:not(.npa-hud36-live) #controlSkillBar, html.npa-hud36-edit:n
         <button type="button" class="sk-slot" data-slot="3" aria-label="skill 4"><span class="sk-icon">✨</span><span class="sk-sweep"></span><span class="sk-cd"></span><span class="sk-key">F</span></button>
         <button type="button" class="sk-slot" data-slot="4" aria-label="skill 5"><span class="sk-icon">🌟</span><span class="sk-sweep"></span><span class="sk-cd"></span><span class="sk-key">G</span></button>
     </div><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a717bf8f5d34f930',t:'MTc5ODUzNjIzMA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a717bf8f5d34f930',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a718f5e668395542',t:'MTc5ODU0ODk0MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a718f5e668395542',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
