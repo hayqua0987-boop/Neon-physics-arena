@@ -2173,6 +2173,7 @@ body.perf-min .ui-radar-ripple{ display: none !important; }
             <option value="valkyria">VALKYRIA (⚔️)</option>
             <option value="kazuya">KAZUYA (🩸)</option>
                             <option value="magnetar">MAGNETAR (1100 HP)</option>
+                        <option value="caryon">🌶️ CARYON (1050 HP)</option>
                             <option value="marshal">⭐ MARSHAL (1150 HP)</option>
                             <option value="arcanum">🔮 ARCANUM (1000 HP)</option>
                             <option value="aethelred">👑 AETHELRED (AI ONLY · 8 SKILLS)</option>
@@ -2241,6 +2242,7 @@ body.perf-min .ui-radar-ripple{ display: none !important; }
             <option value="valkyria">VALKYRIA (⚔️)</option>
             <option value="kazuya">KAZUYA (🩸)</option>
                             <option value="magnetar">MAGNETAR (1100 HP)</option>
+                        <option value="caryon">🌶️ CARYON (1050 HP)</option>
                             <option value="marshal">⭐ MARSHAL (1150 HP)</option>
                             <option value="arcanum">🔮 ARCANUM (1000 HP)</option>
                             <option value="aethelred">👑 AETHELRED (AI ONLY · 8 SKILLS)</option>
@@ -7128,7 +7130,7 @@ window.mgTextOnly = window.mgTextOnly || function (e) { return e.children.length
         //    nếu tham chiếu trần thì closure chụp sai scope → ReferenceError.
         try { window.npaAucT421 = function (k, v) { return (typeof window.aucT394 === 'function') ? window.aucT394(k, v) : null; }; } catch (e) { }
         const CONTROLLABLE_BALL_IDS = ['phantomfan',
-      'axehunter', 'plasmaricochet', 'sirmalakor', 'godofwar', 'zer0', 'equinox', 'odaichi', 'valkyria', 'kazuya', 'magnetar', 'marshal', 'arcanum', 'valen', 'saya'];   // 💪 [R8Q-385] GIGA MONK RÚI KHỎI danh sách: bóng AI thuần, phân loại như Aethelred/Grand Jester
+      'axehunter', 'plasmaricochet', 'sirmalakor', 'godofwar', 'zer0', 'equinox', 'odaichi', 'valkyria', 'kazuya', 'magnetar', 'marshal', 'arcanum', 'valen', 'saya', 'caryon'];   // 💪 [R8Q-385] GIGA MONK RÚI KHỎI danh sách: bóng AI thuần, phân loại như Aethelred/Grand Jester
         function isControllableBallId(id) { return CONTROLLABLE_BALL_IDS.indexOf(id) >= 0; }
 
         // ══════════════════════════════════════════════════════════════════════════════
@@ -8064,6 +8066,7 @@ window.mgTextOnly = window.mgTextOnly || function (e) { return e.children.length
             // ⛓️ [R8Q-22] a body HELD inside the siege ring is weighed down as well
             if ((ball._odaCageSlowT || 0) > 0) mult *= ODACHI.CAGE_SLOW_MUL;
             if ((ball._arxSlowT || 0) > 0) mult *= ARCANUM.K3_SLOW_MUL;   // 🔮 [R8Q-247] ma trận: chậm đúng 40%
+            if ((Number(ball._cySlowUntil) || 0) > caryonNow438()) mult *= CARYON.K3_SLOW_MUL;   // 🌶️ [R8Q-438] bụi tiêu: chậm đúng 18%
             if ((ball._aetTransmutationSlowT || 0) > 0 && ball._eqHermesLevel !== 4) mult *= 0.45;
 
             const base = (typeof o.baseSpeed === 'number') ? o.baseSpeed : 6.0;
@@ -9999,7 +10002,13 @@ function drawSayaBody(ctx, x, y, r, o) {
             fanThrowCooldown: b => !!b.isBoomerangThrown,
             sniperCd:         b => !!b.isChargingSniper,
             dashCooldown:     b => !!b.isDashing,
-            meleeFanCd:       b => (b.meleeFanTimer || 0) > 0
+            meleeFanCd:       b => (b.meleeFanTimer || 0) > 0,
+            // 🌶️ [R8Q-438] CARYON — THời lượng chiêu KHÔNG tính vào hồi chiêu:
+            //    4 đồng hồ D᫪NG khi tia hương / nhịp vung / bụi tiêu / bão còn sống.
+            cyK1Cd:           b => !!b._cyJet,
+            cyK2Cd:           b => !!b._cySwing,
+            cyK3Cd:           b => !!b._cyZone,
+            cyK4Cd:           b => !!b._cyUlt
         };
         function cdFreezeSnapshot(b) {
             if (!b) return;
@@ -10023,6 +10032,263 @@ function drawSayaBody(ctx, x, y, r, o) {
             }
         }
 
+        // ╔══════════════════════════════════════════════════════════════════════════╗
+        // ║ ⚜️ [R8Q-438] CARYON — «Đinh Hương – Đầu Bếp Gia Vị» (bóng ĐIỀU KHIỂN)      ║
+        // ║  Vũ khí vật lý: CHÀY GIÃ (mortar pestle) + RỔ LỌC (filter basket).         ║
+        // ║  Hiệu ứng mới: NGẤM VỊ (stack 1..4, +6% sát thương chịu vào mỗi lớp).       ║
+        // ║  Luật cứng: THỜI LƯỢNGChiêu KHÔNG trừ vào hồi chiêu (cd đứng khi live).     ║
+        // ╚══════════════════════════════════════════════════════════════════════════╝
+        const CARYON = Object.freeze({
+            HP: 1050, R: 31,
+            // ── S1 RẮC HƯƠNG CHỈ ĐỊNH (hướng) — tia bột gia vị theo hướng tay chỉ ──
+            K1_CD: 7.2, K1_LIFE: 1.20, K1_REACH: 235, K1_HALF: 0.40, K1_NOZZLE: 44,
+            K1_TICK: 0.25, K1_DMG: 15, K1_STACK: 1, K1_PUSH: 26, K1_PUSH_T: 0.30,
+            K1_HASTE_T: 3.0, K1_HASTE_MUL: 0.22, K1_RESIST_T: 3.0, K1_RESIST_MUL: 0.60,
+            // ── S2 GIÃ NÁT HŨ ƯỚP (cung/cận chiến) — chày giã đập cung ngắn ──
+            K2_CD: 5.6, K2_SWING: 0.34, K2_ARC: 2.44, K2_REACH: 120, K2_DMG: 46,
+            K2_PUSH: 130, K2_PUSH_T: 0.42, K2_STACK: 1,
+            // ── S3 BỤI TIÊU PHẢN CHẤN (vị trí/cung) — vùng bụi tiêu ──
+            K3_CD: 11.0, K3_LIFE: 4.0, K3_R: 92, K3_DMG: 16, K3_STACK: 1, K3_ICD: 0.55,
+            K3_SLOW_MUL: 0.82, K3_PLACE: 250, K3_BURST_DMG: 34,
+            // ── S4 BÃO GIÃ ĐẠI TIỆC (tối thượng, cung/cận chiến) ──
+            K4_CD: 24.0, K4_LIFE: 2.60, K4_RING_R: 118, K4_ARC: 2.62, K4_REACH: 150,
+            K4_BEAT_T: [0.50, 1.15, 1.90], K4_BEAT_DMG: [52, 62, 96],
+            K4_BEAT_PUSH: [95, 115, 165], K4_BEAT_STACK: 1,
+            K4_DET_PER: 26, K4_DET_PUSH: 150, K4_DET_STACK_MAX: 4,
+            // ── NGẤM VỊ ──
+            NGAM_T: 4.2, NGAM_MAX: 4, NGAM_AMP: 0.06
+        });
+
+        // 🎨 bản sao màu: gặp CÙNG LOẠI → thân + mọi hiệu ứng + vật thể đồng hành đổi màu
+        function caryonPalette(isMirror) {
+            return isMirror
+                ? { base: '#a3e635', deep: '#3f6212', trim: '#ecfccb', glow: '#84cc16',
+                    dust: '#bef264', ink: '#1a2e05', steel: '#e2e8f0', ring: '#d9f99d' }
+                : { base: '#f59e0b', deep: '#7c2d12', trim: '#fef3c7', glow: '#fbbf24',
+                    dust: '#fdba74', ink: '#451a03', steel: '#cbd5e1', ring: '#fde68a' };
+        }
+        function caryonNow438() {
+            return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+        }
+        // ⚖️ khối lượng thân (bán kính ∝ khối lượng) — CÙNG một hàm xung lực cho mọi cú đẩy
+        function caryonMass438(v) {
+            const r = (v && typeof v.radius === 'number' && v.radius > 0) ? v.radius
+                : ((typeof getEntityRadius === 'function' && v) ? (getEntityRadius(v) || 24) : 24);
+            return Math.max(14, Math.min(70, r));
+        }
+
+        // ══ NGẤM VỊ — trạng thái mới (chỉ dính lên THÂN ĐỊCH, không rò sang đồng minh) ══
+        function caryonNgamStacks(v) {
+            if (!v) return 0;
+            const n = Math.min(CARYON.NGAM_MAX, Math.max(0, Number(v._cyNgamStacks) || 0));
+            if (!n) return 0;
+            if ((Number(v._cyNgamUntil) || 0) <= caryonNow438()) { v._cyNgamStacks = 0; return 0; }
+            return n;
+        }
+        function caryonNgamAdd(v, stacks, src) {
+            if (!v || v.isDead || (v.hp !== undefined && !(v.hp > 0))) return 0;
+            if (src === v) return 0;
+            // ⛔ [R8Q-438] tiêu chí 11: hiệu ứng XẤU không được rò lên đồng minh —
+            //    chỉ thân nằm trong danh sách địch hợp lệ mới nhận Ngấm Vị.
+            if (src && typeof src._cyIsFoe === 'function' && !src._cyIsFoe(v)) return 0;
+            const now = caryonNow438();
+            const fresh = (Number(v._cyNgamUntil) || 0) <= now;
+            const cur = fresh ? 0 : caryonNgamStacks(v);
+            v._cyNgamStacks = Math.min(CARYON.NGAM_MAX, cur + Math.max(1, Math.round(stacks || 1)));
+            v._cyNgamUntil = now + CARYON.NGAM_T * 1000;
+            return v._cyNgamStacks;
+        }
+        function caryonNgamClear(v) {
+            if (!v) return 0;
+            const n = caryonNgamStacks(v);
+            v._cyNgamStacks = 0; v._cyNgamUntil = 0;
+            return n;
+        }
+
+        // ══ 13 NGÔN NGỮ: nhãn + mô tả kỹ năng (số khớp chính xác CARYON ở trên) ══
+        const CARYON_SKILL_I18N = {
+            vi: {
+                label: { cy1: "🌶️ S1 — Rắc Hương", cy2: "🔨 S2 — Giã Nát", cy3: "💨 S3 — Bụi Tiêu", cy4: '🍲 S4 — Bão Đại Tiệc' },
+                desc: {
+                    cy1: "Phun tia bột gia vị ĐÚNG hướng đang chỉ, dài 235px, mở 46°: mỗi 0,25s thân ĐỊCH trong tia nhận 15 sát thương (×1,06 cho mỗi lớp Ngấm Vị) + đẩy nhẹ 26px + 1 lớp Ngấm Vị. Đồng minh & đồng hành (hatamoto, tín đồ, đệ tử, chim) đứng trong tia được TĂNG TỐC +22% và KHÁNG ĐẨY −40% trong 3,0s, KHÔNG hề bị hại. Hồi chiêu chỉ đếm sau khi tia tắt (1,2s).",
+                    cy2: "Vung CHÀY GIÃ đập một cung 140° tầm 120px theo hướng đã chọn: 46 sát thương, ĐẨY ĐÚNG 130px (xung lực giải theo khối lượng thân và dt, không trôi), cộng 1 lớp Ngấm Vị. Cung chày PHÁ HỦY tên và đạn nhẹ bay trong tầm. Hồi chiêu đếm sau nhịp vung 0,34s.",
+                    cy3: "Rải BỤI TIÊU tại điểm được chỉ (tầm 250px): vùng bán kính 92px sống 4,0s, mỗi 0,55s thân địch trong vùng nhận 15 sát thương + 1 lớp Ngấm Vị + chậm 18%. Đòn chày (S2/S4) giáng vào thân đang đứng trong bụi gây PHẢN CHẤN: +34 sát thương và +1 lớp. Hồi chiêu 11,0s CHỈ bắt đầu đếm sau khi bụi tan.",
+                    cy4: 'Bão Giã Đại Tiệc kéo dài 2,6s. RỔ LỌC xoay thành vòng khiên bán kính 118px: chặn và phá tên, đạn nhẹ, vật bay suốt thời gian; thân địch áp sát vành bị GHÌ và kéo về tâm quét (chậm 18%), đồng minh miễn nhiễm. CHÀY GIÃ giáng BA NHỊP riêng biệt (0,50s / 1,15s / 1,90s) trong cung 150°: 52 → 62 → 96 sát thương, đẩy 95 → 115 → 165px theo đúng khối lượng và dt; nhịp 1 cộng/làm mới Ngấm Vị, nhịp cuối BÙNG các lớp (tối đa 4): +26 sát thương mỗi lớp và ĐẨY XA THÊM 150px. Hồi chiêu 24,0s chỉ đếm sau khi bão tan.'
+                }
+            },
+            en: {
+                label: { cy1: "🌶️ S1 — Spice Jet", cy2: "🔨 S2 — Pestle Pound", cy3: "💨 S3 — Pepper Dust", cy4: '🍲 S4 — Banquet Storm' },
+                desc: {
+                    cy1: "Fires a spice-dust jet EXACTLY along the aimed direction, 235px long and 46° wide: every 0.25s a foe inside takes 15 damage (+6% per Marinated stack), a light 26px shove and 1 Marinated stack. Allies and companions (hatamoto, cultists, disciples, birds) caught in the jet gain +22% speed and −40% knockback taken for 3.0s and are never harmed. The cooldown only runs after the 1.2s jet ends.",
+                    cy2: "Swings the PESTLE in a 140° arc with 120px reach along the chosen direction: 46 damage, an EXACT 130px shove (impulse solved from body mass and dt, no drift) and 1 Marinated stack. The arc also DESTROYS arrows and light projectiles in range. Cooldown starts after the 0.34s swing.",
+                    cy3: "Scatters PEPPER DUST at the aimed point (250px): a 92px zone lasting 4.0s that deals 15 damage, +1 Marinated stack and −18% speed every 0.55s. A pestle hit (S2/S4) on a body standing in the dust triggers a REACTION: +34 damage and +1 stack. The 11.0s cooldown begins only once the dust fades.",
+                    cy4: 'Banquet Storm for 2.6s. The FILTER BASKET spins into a 118px shield ring: it blocks and destroys arrows, light bullets and flyers the whole time, and foes hugging the rim are STALLED and dragged toward the sweep centre (−18% speed); allies are untouched. The PESTLE lands THREE distinct beats (0.50s / 1.15s / 1.90s) in a 150° arc: 52 then 62 then 96 damage, shoving 95, 115 then 165px by mass and dt; beat 1 adds or refreshes Marinated and the final beat DETONATES the stacks (max 4): +26 damage each plus 150px extra shove. The 24.0s cooldown only runs after the storm ends.'
+                }
+            },
+            ja: {
+                label: { cy1: "🌶️ S1 — 香噴射", cy2: "🔨 S2 — 捣み砕き", cy3: "💨 S3 — 胡椒の粉", cy4: '🍲 S4 — 大宴の嵐' },
+                desc: {
+                    cy1: "指した方向どおりに全長235px・開き46°の香辛料ジェットを噴射。0.25秒ごとに敵は15ダメージ（浸み込み1層あたり+6%）・ノックバック26px・浸み込み1層。見方と従者（旗本・信徒・弟子・鳥）は3.0秒、移動+22%・ノックバック耐性40%で無傷。噴射1.2秒が終わるまで再使用時間は進まない。",
+                    cy2: "選んだ方向へ140°・到達120pxで臼棒を一振り：46ダメージ、質量とdtで解いた正確130pxの吹き飛ばし、浸み込み1層。弓形の矢と軽弾は破壊される。振り0.34秒後に再使用時間が始まる。",
+                    cy3: "指定点（250px）に半径92px・4.0秒の胡椒の粉を撒く。0.55秒ごとに敵は15ダメージ・浸み込み1層・速度18%低下。粉の中の敵を臼棒で打つと反応で+34ダメージと+1層。11.0秒の再使用時間は粉が消えてから進む。",
+                    cy4: '大宴の嵐2.6秒。濾し籠が半径118pxの盾環となり、矢・軽弾・飛行物を遮断し破壊。縁に寄った敵は減速させ中心へ引き寄せる（18%減速）、見方は無傷。臼棒は3拍（0.50/1.15/1.90秒）で150°の弧に52→62→96ダメージ、95→115→165pxを質量とdtどおりに吹き飛ばす。1拍目は浸み込みを付与・更新し、最終拍は最大4層を爆発させて1層26ダメージと追加150px。24.0秒は嵐の後に進む。'
+                }
+            },
+            ko: {
+                label: { cy1: "🌶️ S1 — 향 분사", cy2: "🔨 S2 — 찧어 부수기", cy3: "💨 S3 — 후추 가루", cy4: '🍲 S4 — 잔치 폭풍' },
+                desc: {
+                    cy1: "지정한 방향 그대로 길이 235px, 넓이 46° 향 분사를 쏜다. 0.25초마다 적은 15 피해(스밈 1중당 +6%)·26px 밀림·스밈 1중. 아군과 동반자(기하토, 신도, 제자, 새)는 3.0초 동안 이동 +22%, 넉백 저항 40%이며 피해가 없다. 1.2초 분사가 끝나야 재사용 시간이 돈다.",
+                    cy2: "선택한 방향으로 140°, 도달 120px 방망이를 휘둘러 46 피해, 질량과 dt로 계산한 정확 130px 넉백, 스밈 1중. 범위 내 화살과 경탄은 파괴된다. 0.34초 동작 후 재사용 시간이 시작된다.",
+                    cy3: "지정 지점(250px)에 반지름 92px, 4.0초의 후추 가루를 뿌린다. 0.55초마다 적은 15 피해·스밈 1중·속도 18% 감소. 가루 속에 적은 방망이 공격에 반동으로 +34 피해와 +1중. 11.0초는 가루가 걷힌 뒤 돈다.",
+                    cy4: '2.6초의 잔치 폭풍. 체가 반지름 118px 방패 고리가 되어 화살·경탄·비행 물체를 막고 부순다. 가장자리에 붙은 적은 늦춰지고 중심부로 끌린다(18% 감소), 아군은 무해. 방망이는 3박(0.50/1.15/1.90초)에 150° 부채에서 52→62→96 피해, 95→115→165px를 질량과 dt대로 넉백. 1박은 스밈을 부여·갱신하고 마지막 박은 최대 4중을 폭발해 중당 26 피해와 추가 150px. 24.0초는 폭풍이 끝난 뒤부터.'
+                }
+            },
+            zh: {
+                label: { cy1: "🌶️ S1 — 定向喷香", cy2: "🔨 S2 — 捣碎", cy3: "💨 S3 — 胡椒粉", cy4: '🍲 S4 — 盛宴风暴' },
+                desc: {
+                    cy1: "沿所指方向喷出235px长、46°宽的香料束：每0.25秒命中的敌方受15伤害（入味每层+6%）、26px击退并叠1层入味。友方与随从（旗本、信徒、弟子、鸟）在束中获得3.0秒 +22%移速与 −40%击退承受，且不受伤。1.2秒喷射结束后冷却才走。",
+                    cy2: "朝选定方向挥动研杵，140°弓形、射程120px：46伤害、按质量与dt求解的精确130px击退、1层入味；弓形内的箭与轻弹一并摧毁。0.34秒挥击后开始冷却。",
+                    cy3: "在指定点（250px）铺开半径92px、持续4.0秒的胡椒粉：每0.55秒区内敌方受15伤害、叠1层入味并减速18%。区内敌方再被研杵命中会引发反应：+34伤害与+1层。11.0秒冷却须在粉尘散去后才计。",
+                    cy4: '盛宴风暴2.6秒。滤篮旋成半径118px的护环，全程阻挡并摧毁箭、轻弹与飞行物；贴环的敌方被压制并拖向扫击中心（−18%速度），友方不受影响。研杵落下三记（0.50/1.15/1.90秒）于150°弓形：52→62→96伤害，按质量与dt击退95→115→165px；第一击赋予或刷新入味，最后一击引爆最多4层——每层+26伤害并额外击退150px。24.0秒冷却在风暴结束后才计。'
+                }
+            },
+            es: {
+                label: { cy1: "🌶️ S1 — Chorro de Especias", cy2: "🔨 S2 — Majar", cy3: "💨 S3 — Polvo de Pimienta", cy4: '🍲 S4 — Tormenta del Festín' },
+                desc: {
+                    cy1: "Rocía especias EXACTAMENTE en la dirección marcada, 235px de largo y 46° de apertura: cada 0,25 s un enemigo recibe 15 de daño (+6% por capa de Marinado), un empujón de 26px y 1 capa de Marinado. Aliados y acompañantes (hatamoto, cultistas, discípulos, aves) ganan +22% velocidad y −40% de empuje recibido durante 3,0 s sin sufrir daño. La recarga corre tras los 1,2 s del chorro.",
+                    cy2: "Golpea con el MORTERO en un arco de 140° y alcance 120px hacia la dirección elegida: 46 de daño, un empuje EXACTO de 130px (impulso resuelto con masa y dt, sin deriva) y 1 capa de Marinado. El arco DESTRUYE flechas y proyectiles ligeros. Recarga tras el golpe de 0,34 s.",
+                    cy3: "Esparce POLVO DE PIMIENTA en el punto indicado (250px), zona de 92px durante 4,0 s: cada 0,55 s los enemigos sufren 15 de daño, +1 capa de Marinado y −18% de velocidad. Un golpe de mortero sobre un cuerpo dentro del polvo provoca REACCIÓN: +34 de daño y +1 capa. La recarga de 11,0 s empieza cuando el polvo se disipa.",
+                    cy4: 'Tormenta del Festín de 2,6 s. EL COLADOR gira como anillo-escudo de 118px: bloquea y destruye flechas, balas ligeras y objetos voladores; los enemigos en el borde quedan RETENIDOS y son arrastrados al centro del barrido (−18% velocidad), los aliados no se ven afectados. EL MORTERO cae en TRES tiempos (0,50 s / 1,15 s / 1,90 s) en un arco de 150°: 52, 62 y 96 de daño, empujando 95, 115 y 165px según masa y dt; el primer tiempo añade o renueva Marinado y el último DETONA las capas (máx. 4): +26 de daño por capa y 150px extra de empuje. La recarga de 24,0 s corre tras la tormenta.'
+                }
+            },
+            fr: {
+                label: { cy1: '🌶️ S1 — Jet d’Épices', cy2: "🔨 S2 — Pilon", cy3: "💨 S3 — Poussière de Poivre", cy4: '🍲 S4 — Tempête du Festin' },
+                desc: {
+                    cy1: 'Projette un jet d’épices EXACTEMENT dans la direction visée, 235px de portée et 46° : toutes les 0,25 s un ennemi subit 15 dégâts (+6 % par couche de Marinade), une poussée de 26px et 1 couche. Alliés et suivants (hatamoto, sectateurs, disciples, oiseaux) gagnent +22 % de vitesse et −40 % de recul subi pendant 3,0 s sans jamais être blessés. La recharge ne tourne qu’après les 1,2 s du jet.',
+                    cy2: 'Frappe avec le PILON dans un arc de 140° et 120px de portée selon la direction choisie : 46 dégâts, une poussée EXACTE de 130px (impulsion calculée sur la masse et dt, sans dérive) et 1 couche de Marinade. L’arc DÉTRUIT flèches et projectiles légers. Recharge après le geste de 0,34 s.',
+                    cy3: "Répand la POUSSIÈRE DE POIVRE au point désigné (250px), zone de 92px pendant 4,0 s : toutes les 0,55 s les ennemis subissent 15 dégâts, +1 couche et −18 % de vitesse. Un coup de pilon sur une cible dans la poussière déclenche une RÉACTION : +34 dégâts et +1 couche. La recharge de 11,0 s démarre une fois la zone dissipée.",
+                    cy4: 'Tempête du Festin pendant 2,6 s. La PASSOIRE tourne en anneau-bouclier de 118px : bloque et détruit flèches, balles légères et objets volants ; les ennemis collés au bord sont BLOQUÉS et attirés vers le centre du balayage (−18 % vitesse), les alliés sont épargnés. Le PILON frappe TROIS temps (0,50 s / 1,15 s / 1,90 s) dans un arc de 150° : 52, 62 puis 96 dégâts, poussée de 95, 115 puis 165px selon masse et dt ; le premier temps ajoute ou rafraîchit la Marinade, le dernier la DÉTONE (max 4) : +26 dégâts par couche et 150px de poussée en plus. La recharge de 24,0 s ne court qu’après la tempête.'
+                }
+            },
+            de: {
+                label: { cy1: "🌶️ S1 — Gewürzstrahl", cy2: "🔨 S2 — Zerstampfen", cy3: "💨 S3 — Pfefferstaub", cy4: '🍲 S4 — Schmaussturm' },
+                desc: {
+                    cy1: "Sprüht Gewürzstaub GENAU in die gezielte Richtung, 235px weit und 46° offen: alle 0,25 s erleidet ein Gegner 15 Schaden (+6 % je Marinade-Schicht), einen 26px-Stoß und 1 Schicht. Verbündete und Begleiter (Hatamoto, Kultisten, Jünger, Vögel) erhalten 3,0 s lang +22 % Tempo und −40 % erlittenen Rückstoß, ohne Schaden zu nehmen. Die Abklingzeit läuft erst nach den 1,2 s des Strahls.",
+                    cy2: "Schwingt den STÖSSEL in einem 140°-Bogen mit 120px Reichweite in die gewählte Richtung: 46 Schaden, ein EXAKTER 130px-Stoß (Impuls aus Masse und dt gelöst, ohne Drift) und 1 Marinade-Schicht. Der Bogen zerstört Pfeile und leichte Projektile. Abklingzeit nach dem 0,34-s-Schwung.",
+                    cy3: "Streut PFEFFERSTAUB am gezielten Punkt (250px), Zone mit 92px für 4,0 s: alle 0,55 s nehmen Gegner 15 Schaden, +1 Schicht und −18 % Tempo. Ein Stössel-Treffer auf ein Ziel im Staub löst eine REAKTION aus: +34 Schaden und +1 Schicht. Die 11,0 s Abklingzeit beginnt erst, wenn der Staub verweht ist.",
+                    cy4: 'Schmaussturm für 2,6 s. Der FILTER wird zu einem Schutzring von 118px: blockt und zerstört Pfeile, leichte Kugeln und Flugobjekte; Gegner am Rand werden GEHALTEN und zur Schlagmitte gezogen (−18 % Tempo), Verbündete bleiben unberührt. Der STÖSSEL schlägt DREI Schläge (0,50 s / 1,15 s / 1,90 s) im 150°-Bogen: 52, 62 und 96 Schaden, Stöße von 95, 115 und 165px nach Masse und dt; Schlag 1 gibt oder erneuert Marinade, Schlag 3 zündet die Schichten (max 4): +26 Schaden je Schicht und 150px zusätzlicher Stoß. Die 24,0 s Abklingzeit läuft erst nach dem Sturm.'
+                }
+            },
+            pt: {
+                label: { cy1: "🌶️ S1 — Jato de Especiarias", cy2: "🔨 S2 — Socar", cy3: "💨 S3 — Pó de Pimenta", cy4: '🍲 S4 — Tempestade do Banquete' },
+                desc: {
+                    cy1: "Dispara um jato de especiarias EXATAMENTE na direção apontada, 235px de alcance e 46°: a cada 0,25 s um inimigo sofre 15 de dano (+6% por camada de Encharcado), um empurrão de 26px e 1 camada. Aliados e companheiros (hatamoto, cultistas, discípulos, aves) ganham +22% de velocidade e −40% de recuo sofrido por 3,0 s sem serem feridos. A recarga só corre após os 1,2 s do jato.",
+                    cy2: "Gira o PESTILO num arco de 140° com alcance de 120px na direção escolhida: 46 de dano, um empurrão EXATO de 130px (impulso resolvido por massa e dt, sem deriva) e 1 camada de Encharcado. O arco DESTRÓI flechas e projéteis leves. Recarga após o golpe de 0,34 s.",
+                    cy3: "Espalha PÓ DE PIMENTA no ponto mirado (250px), zona de 92px por 4,0 s: a cada 0,55 s os inimigos dentro sofrem 15 de dano, +1 camada e −18% de velocidade. Um golpe de pestilo num corpo dentro da poeira causa REAÇÃO: +34 de dano e +1 camada. A recarga de 11,0 s começa só quando a poeira baixa.",
+                    cy4: 'Tempestade do Banquete por 2,6 s. A PENEIRA vira um anel-escudo de 118px: bloqueia e destrói flechas, balas leves e objetos voadores; inimigos colados na borda são PRESOS e puxados ao centro da varredura (−18% velocidade), aliados não são afetados. O PESTILO desce em TRÊS batidas (0,50 s / 1,15 s / 1,90 s) num arco de 150°: 52, 62 e 96 de dano, empurrando 95, 115 e 165px conforme massa e dt; a primeira adiciona ou renova Encharcado, a última DETONA as camadas (máx. 4): +26 de dano cada e 150px de empurrão extra. A recarga de 24,0 s só corre depois da tempestade.'
+                }
+            },
+            ru: {
+                label: { cy1: "🌶️ S1 — Струя специй", cy2: "🔨 S2 — Растолочь", cy3: "💨 S3 — Перечная пыль", cy4: '🍲 S4 — Буря пира' },
+                desc: {
+                    cy1: "Бьёт струей специй СТРОГО в указанном направлении, длина 235px, угол 46°: каждые 0,25 с враг получает 15 урона (+6% за слой Пропитки), отброс 26px и 1 слой. Союзники и спутники (хатамото, культисты, ученики, птицы) получают +22% скорости и −40% получаемого отброса на 3,0 с и не страдают вовсе. Откат идёт только после 1,2 с струи.",
+                    cy2: "Бьёт толохом по дуге 140°, радиус 120px, в выбранном направлении: 46 урона, точный отброс 130px (импульс решён по массе и dt, без сноса) и 1 слой Пропитки. Дуга разрушает стрелы и лёгкие снаряды. Откат — после замаха 0,34 с.",
+                    cy3: "Рассыпает ПЕРЕЧНУЮ ПЫЛЬ в указанной точке (250px), зона 92px на 4,0 с: каждые 0,55 с враги внутри получают 15 урона, +1 слой и −18% скорости. Удар толохом по цели в пыли даёт РЕАКЦИЮ: +34 урона и +1 слой. Откат 11,0 с начинается только когда пыль рассеется.",
+                    cy4: 'Буря пира на 2,6 с. СИТО крутится щит-кольцом радиуса 118px: блокирует и разрушает стрелы, лёгкие пули и летучие снаряды; враги у кромки ЗАЖИМАЮТСЯ и тянутся к центру замаха (−18% скорости), союзники не затронуты. ТОЛОХ бьёт ТРИ удара (0,50 с / 1,15 с / 1,90 с) в дуге 150°: 52, 62 и 96 урона, отброс 95, 115 и 165px по массе и dt; первый удар накладывает или обновляет Пропитку, последний ВЗРЫВАЕТ слои (до 4): +26 урона за слой и ещё 150px отброса. Откат 24,0 с идёт после бури.'
+                }
+            },
+            th: {
+                label: { cy1: "🌶️ S1 — พ่นเครื่องเทศ", cy2: "🔨 S2 — ทุบแหลก", cy3: "💨 S3 — ผงพริกไทย", cy4: '🍲 S4 — พายุงานเลี้ยง' },
+                desc: {
+                    cy1: "พ่นผงเครื่องเทศตรงตามทิศทางที่ชี้ ยาว 235px มุมเปิด 46°: ทุก 0.25 วินาที ศัตรูในลำได้รับ 15 ดาเมจ (+6% ต่อชั้นซึมรส), ผลักเบา 26px และ 1 ชั้นซึมรส ฝ่ายเราและสัตว์ติดตาม (ฮาตามะโตะ ศิทธา ศิษย์ นก) ได้รับ +22% ความเร็วและลดแรงกระเด็น 40% นาน 3.0 วินาทีโดยไม่บาดเจ็บ นาฬิกาคูลดาวน์เดินหลังการพ่นสิ้นสุด 1.2 วินาที",
+                    cy2: "งัดสากทุบเป็นวง 140° ระยะ 120px ตามทิศที่เลือก: 46 ดาเมจ ผลักแม่นยำ 130px (คำนวณแรงจากมวลและ dt ไม่ไหล) และ 1 ชั้นซึมรส วงสากยังทำลายธนูและกระสุนเบาในระยะ เริ่มคูลดาวน์หลังทุบ 0.34 วินาที",
+                    cy3: "โปรยผงพริกไทย ณ จุดที่ชี้ (ระยะ 250px) พื้นที่รัศมี 92px อยู่ 4.0 วินาที: ทุก 0.55 วินาทีศัตรูในบริเวณรับ 15 ดาเมจ +1 ชั้นซึมรส และช้าลง 18% หากทุบเป้าที่ยืนในฝุ่นจะเกิดปฏิกิริยา +34 ดาเมจและ +1 ชั้น คูลดาวน์ 11.0 วินาทีเริ่มหลังฝุ่นจาง",
+                    cy4: 'พายุงานเลี้ยง 2.6 วินาที ตะกร้ากรองหมุนเป็นวงโล่รัศมี 118px กันและทำลายธนู กระสุนเบา และสิ่งบิน ศัตรูชิดขอบถูกรั้งและดึงเข้าหาศูนย์กลางกวาด (ช้า 18%) ฝ่ายเราไม่กระทบ สากทุบสามจังหวะ (0.50/1.15/1.90 วินาที) ในวง 150°: 52, 62, 96 ดาเมจ ผลัก 95, 115, 165px ตามมวลและ dt จังหวะแรกเติมชั้นซึมรส จังหวะสุดท้ายระเบิดชั้น (สูงสุด 4): +26 ดาเมจต่อชั้นและผลักเพิ่ม 150px คูลดาวน์ 24.0 วินาทีเดินหลังพายุหมด'
+                }
+            },
+            id: {
+                label: { cy1: "🌶️ S1 — Semburan Rempah", cy2: "🔨 S2 — Tumbuk Halus", cy3: "💨 S3 — Debu Lada", cy4: '🍲 S4 — Badai Pesta' },
+                desc: {
+                    cy1: "Menyemburkan bubuk rempah TEPAT searah yang ditunjukkan, panjang 235px, bukaan 46°: tiap 0,25 d musuh di dalam kena 15 damage (+6% per lapisan Meresap), dorongan ringan 26px, dan 1 lapisan Meresap. Sekutu dan pengiring (hatamoto, penganut, murid, burung) mendapat +22% kecepatan dan tahan dorongan −40% selama 3,0 d tanpa terluka. Cooldown berjalan setelah semburan 1,2 d usai.",
+                    cy2: "Mengayunkan COBLek dalam busur 140° jangkauan 120px searah pilihan: 46 damage, dorongan TEPAT 130px (impuls dihitung dari massa dan dt, tanpa hanyut) dan 1 lapisan Meresap. Busur menghancurkan anak panah dan proyektil ringan. Cooldown mulai setelah ayunan 0,34 d.",
+                    cy3: "Menaburkan DEBU LADA di titik yang ditunjuk (250px), area radius 92px selama 4,0 d: tiap 0,55 d musuh di dalam kena 15 damage, +1 lapisan Meresap, dan lambat 18%. Pukulan coblek pada tubuh di dalam debu memicu REAKSI: +34 damage dan +1 lapisan. Cooldown 11,0 d baru berjalan setelah debu reda.",
+                    cy4: 'Badai Pesta selama 2,6 d. SARINGAN berputar menjadi cincin perisai radius 118px: menahan dan menghancurkan anak panah, peluru ringan, dan benda terbang; musuh yang menempel di tepi ditahan dan ditarik ke pusat ayunan (−18% kecepatan), sekutu tidak terganggu. COBLEK menghentak TIGA ketukan (0,50 d / 1,15 d / 1,90 d) dalam busur 150°: 52, 62, lalu 96 damage, mendorong 95, 115, lalu 165px menurut massa dan dt; ketukan pertama menambah atau menyegarkan Meresap, ketukan terakhir MELEDAKKAN lapisan (maks 4): +26 damage tiap lapisan dan dorongan tambahan 150px. Cooldown 24,0 d berjalan setelah badai usai.'
+                }
+            },
+            ar: {
+                label: { cy1: "🌶️ S1 — نافث البهار", cy2: "🔨 S2 — هرس التوابل", cy3: "💨 S3 — غبار الفلفل", cy4: '🍲 S4 — عاصفة الوليمة' },
+                desc: {
+                    cy1: "ينثر مسحوق البهار في الاتجاه المحدد تمامًا، بطول 235px وفتح 46°: كل 0,25 ثانية يصيب الخصم 15 ضررًا (+6٪ لكل طبقة تشبّع) ودفعًا خفيفًا 26px وطبقة تشبّع. الحلفاء والصحبة (الهاتاموتو، الأتباع، التلاميذ، الطيور) يكسبون +22٪ سرعة ومقاومة دفع −40٪ لمدة 3,0 ثوانٍ دون أي أذى. لا يعمل زمن الانتظار إلا بعد انتهاء النافثة (1,2 ثانية).",
+                    cy2: "يضرب بالمدقة في قوس 140° ومدى 120px حسب الاتجاه المختار: 46 ضررًا، ودفع دقيق 130px (الحافز محسوب من الكتلة وdt بلا انزلاق)، وطبقة تشبّع. يقوس المدقة يدمر السهام والمقذوفات الخفيفة في المدى. يبدأ الانتظار بعد الضربة (0,34 ثانية).",
+                    cy3: "ينشر غبار الفلفل في النقطة المشار إليها (250px) بمنطقة نصف قطرها 92px تدوم 4,0 ثوانٍ: كل 0,55 ثانية يأخذ الخصم داخلها 15 ضررًا وطبقة تشبّع إضافية وبطء 18٪. ضربة مدقة على جسم داخل الغبار تُحدث تفاعلًا: +34 ضررًا وطبقة إضافية. انتظار 11,0 ثانية يبدأ بعد تلاشي الغبار.",
+                    cy4: 'عاصفة الوليمة 2,6 ثانية. المصفاة تدور حلقة درع نصف قطرها 118px: تحطم السهام والرصاص الخفيف والأجسام الطائرة طوال المدة؛ والخصوم الملاصمون للحافة يُوقفون ويجذبون نحو مركز الكسحة (−18٪ سرعة)، والحلفاء براء. المدقة تهوي بثلاث ضربات (0,50 و1,15 و1,90 ثانية) في قوس 150°: 52 ثم 62 ثم 96 ضررًا، ودفع 95 ثم 115 ثم 165px وفق الكتلة وdt؛ الضربة الأولى تضيف أو تجدد التشبّع، والأخيرة تفجّر الطبقات (حتى 4): +26 ضررًا لكل طبقة و150px دفعًا إضافيًا. انتظار 24,0 ثانية يعمل بعد انتهاء العاصفة.'
+                }
+            }
+        };
+        function caryonSkillText(id, field) {
+            const lang = (typeof playerData !== 'undefined' && playerData && playerData.lang) ? playerData.lang : 'vi';
+            const pack = CARYON_SKILL_I18N[lang] || CARYON_SKILL_I18N.en;
+            const bag = pack && pack[field === 'label' ? 'label' : 'desc'];
+            const val = bag && bag[id];
+            if (val) return val;
+            const fb = CARYON_SKILL_I18N.en[field === 'label' ? 'label' : 'desc'];
+            return (fb && fb[id]) || ((CARYON_SKILL_I18N.vi[field === 'label' ? 'label' : 'desc'] || {})[id]) || '';
+        }
+        window.CARYON_SKILL_I18N = CARYON_SKILL_I18N;
+        window.caryonSkillText = caryonSkillText;
+        window.CARYON = CARYON;
+
+        // ══ نموذج الأزرار الأربعة — same live ? 0 : cd rule as MAGNETAR_SKILL_SET ══
+        const _cyLive = (b, k) => !!(b && typeof b['_cy' + k + 'Live'] === 'function' && b['_cy' + k + 'Live']());
+        const _SK_CARYON_JET = {
+            id: 'cy1', icon: '', dash: false,
+            get name() { return caryonSkillText('cy1', 'label'); },
+            get en() { return 'DIRECTED SPICE JET'; },
+            max: CARYON.K1_CD,
+            aim: { shape: 'arc', len: CARYON.K1_REACH, spread: CARYON.K1_HALF * 2 },
+            cd: b => _cyLive(b, 'K1') ? 0 : Math.max(0, b.cyK1Cd || 0),
+            active: b => _cyLive(b, 'K1'),
+            activeTxt: b => Math.max(0, (b._cyJet && b._cyJet.t) || 0),
+            ready: b => (b.cyK1Cd || 0) <= 0.02 && !_cyLive(b, 'K1') && (b.empSilenceTimer || 0) <= 0,
+            cast: b => b.castCaryonK1()
+        };
+        const _SK_CARYON_PESTLE = {
+            id: 'cy2', icon: '', dash: false,
+            get name() { return caryonSkillText('cy2', 'label'); },
+            get en() { return 'PESTLE CRUSH'; },
+            max: CARYON.K2_CD,
+            aim: { shape: 'arc', len: CARYON.K2_REACH, spread: CARYON.K2_ARC },
+            cd: b => _cyLive(b, 'K2') ? 0 : Math.max(0, b.cyK2Cd || 0),
+            active: b => _cyLive(b, 'K2'),
+            activeTxt: b => Math.max(0, (b._cySwing && b._cySwing.t) || 0),
+            ready: b => (b.cyK2Cd || 0) <= 0.02 && !_cyLive(b, 'K2') && (b.empSilenceTimer || 0) <= 0,
+            cast: b => b.castCaryonK2()
+        };
+        const _SK_CARYON_DUST = {
+            id: 'cy3', icon: '', dash: false,
+            get name() { return caryonSkillText('cy3', 'label'); },
+            get en() { return 'REACTION PEPPER DUST'; },
+            max: CARYON.K3_CD,
+            aim: { shape: 'line', len: CARYON.K3_PLACE, width: CARYON.K3_R * 2, endCircle: true },
+            cd: b => _cyLive(b, 'K3') ? 0 : Math.max(0, b.cyK3Cd || 0),   // ⏱ CD بعد انتهاء المدة
+            active: b => _cyLive(b, 'K3'),
+            activeTxt: b => Math.max(0, (b._cyZone && b._cyZone.t) || 0),
+            ready: b => (b.cyK3Cd || 0) <= 0.02 && !_cyLive(b, 'K3') && (b.empSilenceTimer || 0) <= 0,
+            cast: b => b.castCaryonK3()
+        };
+        const _SK_CARYON_BANQUET = {
+            id: 'cy4', icon: '', dash: false,
+            get name() { return caryonSkillText('cy4', 'label'); },
+            get en() { return 'GRAND FEAST POUNDING STORM'; },
+            max: CARYON.K4_CD,
+            aim: { shape: 'arc', len: CARYON.K4_REACH, spread: CARYON.K4_ARC },
+            cd: b => _cyLive(b, 'K4') ? 0 : Math.max(0, b.cyK4Cd || 0),   // ⏱ CD بعد انتهاء المدة
+            active: b => _cyLive(b, 'K4'),
+            activeTxt: b => Math.max(0, (b._cyUlt && b._cyUlt.t) || 0),
+            ready: b => (b.cyK4Cd || 0) <= 0.02 && !_cyLive(b, 'K4') && (b.empSilenceTimer || 0) <= 0,
+            cast: b => b.castCaryonK4()
+        };
+        const _SK_CARYON_SET = [_SK_CARYON_JET, _SK_CARYON_PESTLE, _SK_CARYON_DUST, _SK_CARYON_BANQUET];
         const CONTROL_SKILL_SETS = {
             // 🪭 Phantom Fan · 3 active skills (passives are not shown)
             phantomfan: [
@@ -10059,6 +10325,8 @@ function drawSayaBody(ctx, x, y, r, o) {
             //   🏹 [R8Q-428] T71-3: cung bay TU THE (nhịp 1,2s) — nút chỉ là lối tắt bắn tức thì.
             //   slot 2 is 🦅 ĐẠI BÀNG, aimed with a stick (press on the phone, drag, release)
             axehunter: [_SK_AXE_THROW, _SK_AXE_FALCON],
+            // 🌶️ [R8Q-438] CARYON — bốn nút chày giã & rổ lọc
+            caryon: _SK_CARYON_SET,
             // ⚡ Plasma Ricochet · 3 active skills
             plasmaricochet: [
                 {
@@ -10361,6 +10629,7 @@ function drawSayaBody(ctx, x, y, r, o) {
             if (ball.isValen) return VALEN_SKILL_SET;   // ⚜️ [VALEN]
             if (ball.isGigaMonk) return _SK_GM_SET;   // 💪 [R8Q-364] Thiên Cương: K1 nội tại + K2/K3/K4
             if (ball.isSaya) return _SK_SAYA_SET;   // 🌸 [R8Q-384] Tàng Phong: K1 quét · K2 neo · K3 phản đao · K4 thủy kính
+            if (ball.isCaryon) return _SK_CARYON_SET;   // 🌶️ [R8Q-438]
             return [];
         }
 
@@ -10665,6 +10934,11 @@ function drawSayaBody(ctx, x, y, r, o) {
             return '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">' + inner + '</svg>';
         }
         const SK_ART_SVG = {
+            // 🌶️ [R8Q-438] CARYON — 4 nút VÊ TAY: tia hương · chày giã · bụi tiêu · rổ bão
+            cy1: _skSvg('<path d="M8 32 L33 20" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round"/><path d="M8 32 L34 27" stroke="#f59e0b" stroke-width="2.2" stroke-opacity="0.85" stroke-linecap="round"/><path d="M8 32 L32 13" stroke="#f59e0b" stroke-width="2" stroke-opacity="0.6" stroke-linecap="round"/><circle cx="6.5" cy="32.5" r="3.6" fill="#78350f" stroke="#fde68a" stroke-width="1.4"/><circle cx="24" cy="21" r="1.5" fill="#fde68a"/><circle cx="29" cy="25" r="1.2" fill="#fde68a"/><circle cx="26" cy="16" r="1.1" fill="#fed7aa"/>'),
+            cy2: _skSvg('<path d="M10 17 L30 17 L27 32 L13 32 Z" fill="#78350f" fill-opacity="0.45" stroke="#fde68a" stroke-width="1.6" stroke-linejoin="round"/><path d="M25 4 L31 12 L26 15 L20 8 Z" fill="#e5e7eb" stroke="#94a3b8" stroke-width="1.3" stroke-linejoin="round"/><path d="M14 22 Q20 27 26 22" stroke="#f59e0b" stroke-width="1.6" fill="none"/><circle cx="20" cy="13" r="1.7" fill="#fed7aa"/><path d="M20 5 L20 14" stroke="#fbbf24" stroke-width="1.4"/>'),
+            cy3: _skSvg('<circle cx="20" cy="22" r="12" fill="none" stroke="#f59e0b" stroke-opacity="0.75" stroke-width="1.8" stroke-dasharray="4 4"/><circle cx="20" cy="22" r="6.5" fill="#fbbf24" fill-opacity="0.22" stroke="#fde68a" stroke-width="1.2"/><circle cx="15" cy="18" r="1.7" fill="#fef3c7"/><circle cx="24" cy="17" r="1.4" fill="#fef3c7"/><circle cx="21" cy="26" r="1.6" fill="#fef3c7"/><path d="M20 4 L20 9" stroke="#fbbf24" stroke-width="1.6" stroke-linecap="round"/>'),
+            cy4: _skSvg('<circle cx="20" cy="20" r="13" fill="none" stroke="#fde68a" stroke-width="1.7"/><circle cx="20" cy="20" r="13" fill="none" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="3 5"/><path d="M7 20 L33 20" stroke="#f59e0b" stroke-opacity="0.6" stroke-width="1.1"/><path d="M11 12 L29 28 M29 12 L11 28" stroke="#fbbf24" stroke-opacity="0.5" stroke-width="1.1"/><path d="M24 6 L29 13 L24 16 L19 9 Z" fill="#e5e7eb" stroke="#94a3b8" stroke-width="1.2" stroke-linejoin="round"/><circle cx="20" cy="20" r="3.4" fill="#78350f" stroke="#fde68a" stroke-width="1.2"/>'),
             // 🌸 [R8Q-384] SAYA —4 nút vẽ tay: quét gió · neo kiếm dây · phản đao · thủy kính
             say1: _skSvg('<path d="M7 33 L33 7" stroke="#5EEAD4" stroke-width="3.4" stroke-linecap="round"/><path d="M9 12 Q20 20 31 31" stroke="#5EEAD4" fill="none" stroke-opacity="0.6" stroke-width="2.2" stroke-dasharray="4 3"/><circle cx="8" cy="32" r="3.2" fill="#0f766e" stroke="#ccfbf1" stroke-width="1.4"/>'),
             say2: _skSvg('<path d="M31 9 L15 25" stroke="#e5e7eb" stroke-width="3.2" stroke-linecap="round"/><circle cx="31" cy="9" r="4.2" fill="#5EEAD4" stroke="#ccfbf1" stroke-width="1.6"/><path d="M15 25 Q7 31 6 36" stroke="#94a3b8" fill="none" stroke-width="1.8"/><path d="M15 25 L5 35" stroke="#64748b" stroke-width="1" stroke-dasharray="3 2.5"/>'),
@@ -13524,7 +13798,8 @@ function drawSayaBody(ctx, x, y, r, o) {
             PentasBall: ['gravityMines', 'shockwavePulses'],
             OdaichiBall: ['odaBanners'],
             Zer0Ball: ['lungeTrail'],
-            MagnetarBall: ['mgTrail']
+            MagnetarBall: ['mgTrail'],
+            CaryonBall: ['_cyFx']
         };
         function _dissipateBallFx253(b, includeHook) {
             if (!b) return;
@@ -14321,6 +14596,8 @@ function drawSayaBody(ctx, x, y, r, o) {
             gigamonk: { left: '#d99a6c', right: '#2dd4bf' },
             // 🌸 [R8Q-384] SAYA: teal nguyên bản vs bản hồng anh đào (mirror).
             saya: { left: '#5EEAD4', right: '#f472b6' },
+            // 🌶️ [R8Q-438] CARYON: hổ phách đinh hương vs bản xanh lá (mirror).
+            caryon: { left: '#F59E0B', right: '#ef4444' },
             grandjester: { left: '#f43f5e', right: '#fbbf24' }
         };
 
@@ -18438,6 +18715,22 @@ const THANH_GIONG_VOICE_AUDIO = {"Ngựa sắt đã thét gươm đã mài, gi�
         //    đốt = BÓ ĐUỐC, đóng băng = bông tuyết… Hàm gọi đã dịch gốc toạ độ về tâm chip
         //    và sẽ tự đặt màu nét/màu tô; mỗi hoạ sĩ chỉ việc vẽ trong hộp [-6.5, 6.5].
         const FX_ICONS = {
+            // 🌶️ [R8Q-438] NGẤM VỊ: giọt nước mắm hạt tiêu + vạch mức
+            ngamvi(c) {
+                c.beginPath(); c.arc(0, -0.8, 5.2, 0, Math.PI * 2); c.stroke();
+                c.beginPath(); c.arc(0, 2.4, 3.4, Math.PI, 0); c.stroke();
+                for (const p of [[-2.1, -1.9], [1.9, -2.4], [0.1, 0.4]]) {
+                    c.beginPath(); c.arc(p[0], p[1], 1.0, 0, Math.PI * 2); c.fill();
+                }
+                c.beginPath(); c.moveTo(-4.4, 4.6); c.lineTo(4.4, 4.6); c.stroke();
+            },
+            // 🌶️ [R8Q-438] TĂNG HƯƠNG: mũi tên băng + tia hương
+            cyhaste(c) {
+                c.beginPath(); c.moveTo(-5.4, 0); c.lineTo(4.2, 0); c.stroke();
+                c.beginPath(); c.moveTo(1.4, -3.0); c.lineTo(4.6, 0); c.lineTo(1.4, 3.0); c.stroke();
+                c.beginPath(); c.arc(-4.2, 4.0, 1.5, 0, Math.PI * 2); c.fill();
+                c.beginPath(); c.moveTo(-5.6, -4.4); c.lineTo(-1.8, -4.4); c.stroke();
+            },
             // ⛓️ [R8Q-413] OATHBREAKER SPHERE — icon RIÊNG cho mỗi kỹ năng, mỗi nhịp, mỗi debuff
             //    (Codex, match log, wind-up bar và bảng chip trên thân đều đọc bộ này).
             obSeal(c) {            // ⛓ Ấn Hành Quyết (viên thoi có khe giữa)
@@ -18892,6 +19185,11 @@ const THANH_GIONG_VOICE_AUDIO = {"Ngựa sắt đã thét gươm đã mài, gi�
             //    khiên nứt dọc màu lime, '−30% · 5.0s') từng dễ bị đọc nhầm là RÁCH GIÁP của SAYA.
             // 🗡 [R8Q-384c] thân đang GĂM KIẾM K2 của SAYA → chip ghim (kiếm dính trên người)
             if (e._syK2In) add('pin', floatTxt392('PIN'), '#5EEAD4');   // 🌸 [R8Q-392c] chip cũng đổi ngôn ngữ
+            // 🌶️ [R8Q-438] CARYON: NGẤM VỊ (chất xấu, chị địch) · TĂNG HƯƠNG + KHÁNG ĐẨY (S1)
+            const _ngCy438 = caryonNgamStacks(e);
+            if (_ngCy438 > 0) add('ngamvi', _ngCy438 + '× · ' + (((Number(e._cyNgamUntil) || 0) - _fxNowMs) / 1000).toFixed(1) + 's', '#fbbf24');
+            if ((Number(e._cyHasteUntil) || 0) > _fxNowMs) add('cyhaste', '+' + Math.round((Number(e._cyHasteMul) || 0) * 100) + '% · ' + (((Number(e._cyHasteUntil) || 0) - _fxNowMs) / 1000).toFixed(1) + 's', '#a3e635');
+            if ((Number(e._cyResistUntil) || 0) > _fxNowMs) add('shieldBlock', '−40% · ' + (((Number(e._cyResistUntil) || 0) - _fxNowMs) / 1000).toFixed(1) + 's', '#fde68a');
             if (e._sySunderUntil > _fxNowMs) add('sunder', '+' + Math.round((SAYA_KIT.SUNDER_MUL - 1) * 100) + '% \u00b7 ' + ((e._sySunderUntil - _fxNowMs) / 1000).toFixed(1) + 's', '#f87171');
             // 🛡 [R8Q-387] GIGA VÀO THỦ THẾ (K4) = nhận 1% sát thương ⇒ chip PHẢI in rõ
             //    '−99% · số giây', đúng luật applyDamage — trước đây thủ thế xong không có chip,
@@ -25459,6 +25757,8 @@ const THANH_GIONG_VOICE_AUDIO = {"Ngựa sắt đã thét gươm đã mài, gi�
                 if ((this._arxSlowT || 0) > 0) {
                     this._arxSlowT = Math.max(0, this._arxSlowT - dt);
                     moveSpeedMultiplier *= ARCANUM.K3_SLOW_MUL;
+                    // 🌶️ [R8Q-438] BỤI TIÊU của CARYON: −18% vận tốc, đúng như mô tả
+                    if ((Number(this._cySlowUntil) || 0) > caryonNow438()) moveSpeedMultiplier *= CARYON.K3_SLOW_MUL;
                 }
                 if ((this._aetTransmutationSlowT || 0) > 0 && !_eqSlowImmune) moveSpeedMultiplier *= 0.45;
                 // 🍅 Ketchup changes ground friction, not top speed: leave normal movement speed
@@ -26182,6 +26482,15 @@ const THANH_GIONG_VOICE_AUDIO = {"Ngựa sắt đã thét gươm đã mài, gi�
                         face: ((this._syFace || 1) < 0) ? -1 : 1,
                         dead: isDead, frozen: isFrozen, stunned: isStunned,
                         mirror: !!this.isSayaMirror,
+                        ball: this
+                    });
+                } else if (this.isCaryon && !isDead) {
+                    // 🌶️ [R8Q-438] CARYON — đầu bếp gia vị + chày giã & rổ lọc (vê vector riêng)
+                    drawCaryonBody(ctx, this.x, this.y, this.radius * this.spawnScale, {
+                        t: performance.now() * 0.001,
+                        face: ((this._cyFace || 1) < 0) ? -1 : 1,
+                        dead: isDead, frozen: isFrozen, stunned: isStunned,
+                        mirror: !!this.isCaryonMirror,
                         ball: this
                     });
                 } else if (this.isGigaMonk && (!isDead || (this._gmDeath && this._gmDeath.t < 5.05 && !this.isVanished))) {   // [R8Q-364x] choáng/đóng băng vẫn vẽ thân — chỉ ĐỔI MÀU ĐẦU   // [R8Q-378] T68: chết → diễn 4 giai đoạn thay vì biến mất
@@ -27501,6 +27810,767 @@ function _syEmbedRigOrphans391(ctx) {
 }
 
         // 🌸 [R8Q-384] BALL SAYA — điều khiển được (người) + AI theo luật nhắm chung.
+    // ╔══════════════════════════════════════════════════════════════════════╗
+    // ║ ⚜️ [R8Q-438] CARYON — «Đinh Hương – Đầu Bếp Gia Vị» · CHÀY GIÃ + RỔ LỌC ║
+    // ╚══════════════════════════════════════════════════════════════════════╝
+    // Họa pháp: vẽ vector toàn bộ — thân đầu bếp, chày giã, rổ lọc, tia hương,
+    // vùng bụi tiêu và vành rổ chắn đạn. Gặp CÙNG LOẠI → caryonPalette(true)
+    // đổi ĐỒNG BỘ thân + mọi hiệu ứng (không còn màu gốc nào sót).
+
+    function drawCaryonPestle(ctx, pal, sw, beat) {
+        // sw 0..1 = nhịp vung; beat = nhịp thứ mấy của S4 (-1 nếu là S2)
+        const a = -0.55 + sw * 2.15 + (beat === 2 ? 0.18 : 0);
+        ctx.save();
+        ctx.rotate(a);
+        ctx.translate(15, -4);
+        ctx.lineWidth = Math.max(1.4, 4.6);
+        ctx.strokeStyle = pal.steel;
+        ctx.shadowColor = pal.glow; ctx.shadowBlur = 6;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(23, 0); ctx.stroke();
+        ctx.fillStyle = pal.deep;
+        ctx.beginPath(); ctx.ellipse(27, 0, 8.4, 6.2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = pal.trim; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = pal.glow;
+        ctx.beginPath(); ctx.ellipse(29, -1.4, 3.4, 2.4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.restore();
+    }
+    function drawCaryonBasket(ctx, pal, spin, alpha) {
+        // rổ lọc: vành đan + đáy lưới, quay theo spin
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.rotate(spin * 0.35);
+        ctx.lineWidth = 2.1; ctx.strokeStyle = pal.trim;
+        ctx.beginPath(); ctx.ellipse(0, 0, 15.5, 9.5, -0.5, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = pal.ring; ctx.lineWidth = 1.1;
+        for (let k = 0; k < 6; k++) {
+            const u = (k / 5) - 0.5;
+            ctx.beginPath(); ctx.moveTo(-15.5 + k * 6.2, -8.4); ctx.lineTo(-11.5 + k * 6.2, 8.4); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.moveTo(-15.5, 0); ctx.lineTo(15.5, 0); ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.restore();
+    }
+
+    function drawCaryonBody(ctx, x, y, r, o) {
+        const b = o.ball || null;
+        const pal = caryonPalette(!!o.mirror);
+        const t = Number(o.t) || 0;
+        const face = (o.face || 1) < 0 ? -1 : 1;
+        const inert = !!(o.dead || o.frozen || o.stunned);
+        ctx.save();
+        ctx.translate(x, y);
+
+        // ── hiệu ứng quanh thân (vẽ TRƯỚC thân để thân nổi lên trên) ──
+        if (b && !o.dead) {
+            const Z = b._cyZone;
+            if (Z) {
+                const fade = Math.max(0, Math.min(1, (CARYON.K3_LIFE - Z.t) / 0.6));
+                ctx.save();
+                ctx.translate(Z.x - x, Z.y - y);
+                ctx.globalAlpha = 0.30 * fade + 0.10;
+                ctx.fillStyle = pal.dust;
+                ctx.beginPath(); ctx.arc(0, 0, Z.r, 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = 0.85 * fade;
+                ctx.lineWidth = 2; ctx.strokeStyle = pal.glow;
+                ctx.setLineDash([7, 9]); ctx.lineDashOffset = -t * 26;
+                ctx.beginPath(); ctx.arc(0, 0, Z.r, 0, Math.PI * 2); ctx.stroke();
+                ctx.setLineDash([]);
+                for (let k = 0; k < 7; k++) {
+                    const a = t * 1.4 + k * 0.9, rr = Z.r * (0.34 + 0.2 * ((k % 3) + 1) / 3);
+                    ctx.globalAlpha = 0.5 * fade;
+                    ctx.fillStyle = pal.trim;
+                    ctx.beginPath(); ctx.arc(Math.cos(a) * rr, Math.sin(a) * rr * 0.8, 2.1, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.restore();
+            }
+            const J = b._cyJet;
+            if (J) {
+                const p = Math.max(0, Math.min(1, J.t / CARYON.K1_LIFE));
+                const len = CARYON.K1_REACH * (0.72 + 0.28 * Math.sin(Math.PI * p));
+                ctx.save();
+                ctx.rotate(J.ang);
+                ctx.globalAlpha = 0.5;
+                const gJ = ctx.createLinearGradient(0, 0, len, 0);
+                gJ.addColorStop(0, pal.glow); gJ.addColorStop(0.6, pal.dust); gJ.addColorStop(1, 'rgba(245,158,11,0)');
+                ctx.fillStyle = gJ;
+                ctx.beginPath();
+                ctx.moveTo(CARYON.K1_NOZZLE * 0.4, 0);
+                ctx.lineTo(len, -Math.tan(CARYON.K1_HALF) * len);
+                ctx.lineTo(len, Math.tan(CARYON.K1_HALF) * len);
+                ctx.closePath(); ctx.fill();
+                ctx.globalAlpha = 0.9;
+                for (let k = 0; k < 8; k++) {
+                    const u = (J.t * 1.7 + k / 8) % 1;
+                    const px = CARYON.K1_NOZZLE * 0.5 + u * len;
+                    const spread = Math.tan(CARYON.K1_HALF) * px;
+                    const py = ((k * 0.77) % 1 - 0.5) * 2 * spread;
+                    ctx.fillStyle = (k % 3 === 0) ? pal.trim : pal.dust;
+                    ctx.beginPath(); ctx.arc(px, py, 1.6 + (k % 4) * 0.5, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.restore();
+            }
+            const U = b._cyUlt;
+            if (U) {
+                const fade = Math.max(0, Math.min(1, (CARYON.K4_LIFE - U.t) / 0.5));
+                ctx.save();
+                ctx.globalAlpha = 0.55 + 0.35 * fade;
+                ctx.lineWidth = 3.2; ctx.strokeStyle = pal.ring;
+                ctx.shadowColor = pal.glow; ctx.shadowBlur = 12;
+                ctx.beginPath(); ctx.arc(0, 0, CARYON.K4_RING_R, 0, Math.PI * 2); ctx.stroke();
+                ctx.shadowBlur = 0;
+                ctx.lineWidth = 1.4; ctx.strokeStyle = pal.trim; ctx.globalAlpha = 0.5 * fade + 0.2;
+                for (let k = 0; k < 12; k++) {
+                    const a = (b._cyRingA || 0) + k * Math.PI / 6;
+                    ctx.beginPath();
+                    ctx.moveTo(Math.cos(a) * (CARYON.K4_RING_R - 8), Math.sin(a) * (CARYON.K4_RING_R - 8));
+                    ctx.lineTo(Math.cos(a) * (CARYON.K4_RING_R + 8), Math.sin(a) * (CARYON.K4_RING_R + 8));
+                    ctx.stroke();
+                }
+                for (let k = 0; k < 3; k++) {
+                    const bx = CARYON.K4_BEAT_T[k];
+                    if (U.t < bx) continue;
+                    const age = (U.t - bx) / 0.3;
+                    if (age > 1) continue;
+                    const ba = U.ang + (k - 1) * 0.62;
+                    ctx.save(); ctx.rotate(ba);
+                    ctx.globalAlpha = (1 - age) * 0.8;
+                    ctx.lineWidth = 4 + k * 1.5; ctx.strokeStyle = (k === 2) ? '#fb923c' : pal.glow;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, CARYON.K4_REACH * (0.55 + 0.45 * age), -CARYON.K4_ARC / 2, CARYON.K4_ARC / 2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+                ctx.restore();
+            }
+            // ③ hoạt ảnh nhịp chày / phản chấn / bùng lớp
+            const FX = b._cyFx || [];
+            for (const f of FX) {
+                const life = f.max || 0.3;
+                const age = Math.max(0, Math.min(1, (f.t || 0) / life));
+                if (f.k === 'swing') {
+                    ctx.save(); ctx.rotate(f.ang || 0);
+                    ctx.globalAlpha = (1 - age) * 0.9;
+                    ctx.lineWidth = 3 + (f.i === 0 ? 2 : 0);
+                    ctx.strokeStyle = (f.i === 2) ? '#fb923c' : pal.glow;
+                    ctx.shadowColor = pal.glow; ctx.shadowBlur = 10;
+                    const half = (f.i === 1) ? CARYON.K2_ARC / 2 : CARYON.K4_ARC / 2;
+                    const rr = ((f.i === 1) ? CARYON.K2_REACH : CARYON.K4_REACH) * (0.62 + 0.38 * age);
+                    ctx.beginPath(); ctx.arc(0, 0, rr, -half, half); ctx.stroke();
+                    ctx.shadowBlur = 0; ctx.restore();
+                } else if (f.k === 'burst') {
+                    ctx.save(); ctx.translate((f.x || 0) - x, (f.y || 0) - y);
+                    ctx.globalAlpha = (1 - age) * 0.85; ctx.fillStyle = pal.trim;
+                    for (let k = 0; k < 6; k++) {
+                        const a = k * Math.PI / 3 + age * 2.2, rr = 8 + 26 * age;
+                        ctx.beginPath(); ctx.arc(Math.cos(a) * rr, Math.sin(a) * rr, 2.4, 0, Math.PI * 2); ctx.fill();
+                    }
+                    ctx.restore();
+                } else if (f.k === 'det') {
+                    ctx.save(); ctx.translate((f.x || 0) - x, (f.y || 0) - y);
+                    ctx.globalAlpha = (1 - age) * 0.95;
+                    ctx.strokeStyle = '#fdba74'; ctx.lineWidth = 2.4 + (f.n || 1);
+                    ctx.beginPath(); ctx.arc(0, 0, 14 + 52 * age, 0, Math.PI * 2); ctx.stroke();
+                    ctx.fillStyle = pal.dust;
+                    for (let k = 0; k < 4 * (f.n || 1); k++) {
+                        const a = k * 1.7 + age * 3, rr = 10 + 40 * age;
+                        ctx.beginPath(); ctx.arc(Math.cos(a) * rr, Math.sin(a) * rr, 2.0, 0, Math.PI * 2); ctx.fill();
+                    }
+                    ctx.restore();
+                } else if (f.k === 'ringHit') {
+                    ctx.save(); ctx.translate((f.x || 0) - x, (f.y || 0) - y);
+                    ctx.globalAlpha = (1 - age) * 0.8; ctx.strokeStyle = pal.ring; ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.arc(0, 0, 5 + 16 * age, 0, Math.PI * 2); ctx.stroke();
+                    ctx.restore();
+                }
+            }
+            ctx.globalAlpha = 1;
+            // Ngấm Vị trên thân chính (nếu bị rò — không xảy ra, giữ cho đồng nhất)
+            const myStacks = caryonNgamStacks(b);
+            if (myStacks > 0) {
+                ctx.globalAlpha = 0.6; ctx.fillStyle = pal.dust;
+                for (let k = 0; k < myStacks; k++) {
+                    const a = t * 2 + k * 1.6;
+                    ctx.beginPath(); ctx.arc(Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8, 2.2, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        // ── thân ──
+        ctx.save();
+        ctx.scale(face, 1);
+        ctx.globalAlpha = inert ? 0.62 : 1;
+        const g = ctx.createRadialGradient(-r * 0.30, -r * 0.36, r * 0.14, 0, 0, r);
+        g.addColorStop(0, pal.trim); g.addColorStop(0.42, pal.base); g.addColorStop(1, pal.deep);
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+        // đinh hương: chấm tròn quanh mép dưới (quảcloves)
+        ctx.fillStyle = pal.ink;
+        for (let k = 0; k < 5; k++) {
+            const a = 0.6 + k * 0.42;
+            ctx.beginPath(); ctx.arc(Math.cos(a) * r * 0.78, Math.sin(a) * r * 0.78, 2.0, 0, Math.PI * 2); ctx.fill();
+        }
+        // khăn đầu đầu bếp
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.82, -r * 0.42);
+        ctx.quadraticCurveTo(0, -r * 1.16, r * 0.82, -r * 0.42);
+        ctx.lineTo(r * 0.70, -r * 0.16);
+        ctx.quadraticCurveTo(0, -r * 0.70, -r * 0.72, -r * 0.14);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = pal.dust; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(-r * 0.80, -r * 0.20); ctx.lineTo(r * 0.80, -r * 0.20); ctx.stroke();
+        // mắt + má (đinh hương: mũi cay)
+        ctx.fillStyle = inert ? '#64748b' : pal.ink;
+        ctx.beginPath(); ctx.arc(r * 0.30, -r * 0.02, r * 0.10, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(-r * 0.10, -r * 0.02, r * 0.07, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = pal.deep; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(r * 0.12, r * 0.30, r * 0.20, 0.15, Math.PI - 0.5); ctx.stroke();
+        // vệt Ngấm Vị (muối tiêu dính má) khi thân đang dính debuff
+        if (b && caryonNgamStacks(b) > 0) {
+            ctx.fillStyle = pal.glow;
+            ctx.beginPath(); ctx.arc(r * 0.52, r * 0.24, r * 0.09, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        ctx.restore();
+
+        // ── vũ khí: CHÀY GIÃ (luôn ở tay) + RỔ LỌC (lưng / xoay khi S4) ──
+        ctx.save();
+        ctx.scale(face, 1);
+        const sw = b ? Math.max(0, Math.min(1, Number(b._cySwingP) || 0)) : 0;
+        const beatIdx = (b && b._cyUlt) ? Math.max(-1, (b._cyUlt.beats || 0) - 1) : -1;
+        ctx.translate(r * 0.55, r * 0.10);
+        drawCaryonPestle(ctx, pal, sw, beatIdx);
+        ctx.translate(-r * 1.15, -r * 0.05);
+        drawCaryonBasket(ctx, pal, (b && b._cyRingA) || 0, (b && b._cyUlt) ? 1 : 0.7);
+        ctx.restore();
+
+        // viền khí (đồng nhất với các bóng đấu sĩ)
+        ctx.lineWidth = Math.max(1.5, r * 0.075);
+        ctx.strokeStyle = inert ? 'rgba(148,163,184,0.65)' : pal.glow;
+        ctx.shadowColor = pal.glow; ctx.shadowBlur = inert ? 0 : 8;
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.985, 0, Math.PI * 2); ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.restore();
+    }
+
+    class CaryonBall extends Ball {
+        constructor(x, y, name = 'CARYON', color = '#F59E0B', side = 'left') {
+            super(name, x, y, CARYON.R, color, side);
+            this.isCaryon = true;
+            this.radius = CARYON.R;
+            this.mass = 1.02;
+            this.spawnOpacity = 1;
+            this.spawnScale = 1;
+            this.introTimer = 999;
+            this.maxHp = CARYON.HP;
+            this.hp = CARYON.HP;
+            this.hpDisplayMax = CARYON.HP;
+            // ── 4 đồng hồ hồi chiêu (KHÔNG bao giờ trừ trong lúc chiêu còn sống) ──
+            this.cyK1Cd = 0; this.cyK2Cd = 0; this.cyK3Cd = 0; this.cyK4Cd = 0;
+            // ── trạng thái kỹ năng ──
+            this._cyJet = null;        // S1 {ang,t,acc,tick}
+            this._cySwing = null;      // S2 {ang,t} (hoạt ảnh)
+            this._cyZone = null;       // S3 {x,y,r,t,icd[]}
+            this._cyUlt = null;        // S4 {ang,t,beats,hit[]}
+            this._cyFx = [];
+            this._cyDetQ = [];   // ⚜️ [R8Q-438d] xung nổ lớp chờ
+            this._cySwingP = 0; this._cyRingA = 0;
+            // ── trạng thái nhận buff/debuff ──
+            this._cyHasteUntil = 0; this._cyHasteMul = 0; this._cyResistUntil = 0; this._cySlowUntil = 0;
+            this._cyNgamStacks = 0; this._cyNgamUntil = 0;
+            this._cyAimAng = (side === 'left') ? 0 : Math.PI;
+            this._cyFace = (side === 'left') ? 1 : -1;
+            this._cyFoe = null; this._cyCastT = 0; this._cyStrafeT = 0; this._cyStrafe = 1;
+            this._aiDriven = false;
+            this.controlSpeedMul = 1;
+        }
+
+        // ── luật Nhắm: tay NGƯỜI = hướng chỉ định, KHÔNG tự khóa địch ──
+        //    AI dùng luật nhắm hiện hành (getValidEnemyTargets / pickSmartTarget —
+        //    tượng THẦN CHƯA THỨC TỈNH không nằm trong danh sách đó).
+        _cyAimOr(foe, fallbackDist) {
+            const fb = fallbackDist || 220;
+            if (typeof isHumanControlledBall === 'function' && isHumanControlledBall(this)) {
+                let ap = null;
+                try { ap = (typeof controlAimPointFor === 'function') ? controlAimPointFor(this) : null; } catch (e) { ap = null; }
+                if (ap && isFinite(ap.x) && isFinite(ap.y)) return { x: ap.x, y: ap.y, human: true };
+                return { x: this.x + Math.cos(this._cyAimAng) * fb, y: this.y + Math.sin(this._cyAimAng) * fb, human: true };
+            }
+            if (foe && !foe.isDead && !foe.isVanished && isFinite(foe.x) && isFinite(foe.y)) return { x: foe.x, y: foe.y, human: false };
+            const dx = (this.side === 'left' ? 1 : -1) * fb;
+            return { x: this.x + dx, y: this.y, human: false };
+        }
+        _enemyOf(target) {
+            if (target && target !== this) return target;
+            if (typeof ballLeft === 'undefined') return null;
+            return (this === ballLeft) ? ballRight : ballLeft;
+        }
+        _cyFoeList() {
+            const foe = this._enemyOf(null);
+            let list = [];
+            try {
+                list = (typeof getValidEnemyTargets === 'function') ? getValidEnemyTargets(this, foe) : [];
+            } catch (e) { list = []; }
+            if (!list.length && foe && !foe.isDead && !foe.isVanished && (foe.hp === undefined || foe.hp > 0)) list = [foe];
+            return list;
+        }
+        // mọi thân thuộc phía MÌNH: bóng đồng minh + hatamoto/tín đồ/đệ tử/chim của cả hai
+        _cyCourt() {
+            const out = [];
+            const add = (v) => {
+                if (!v || v === this || out.indexOf(v) >= 0) return;
+                if (v.isDead || v.isVanished) return;
+                if (v.hp !== undefined && !(v.hp > 0)) return;
+                out.push(v);
+            };
+            const court = (b) => {
+                if (!b) return;
+                add(b.falcon); add(b.hatamoto);
+                if (b.deity && !b.deity.isStone && (b.deity.stage || 0) >= 2) add(b.deity);
+                if (Array.isArray(b.members)) b.members.forEach(add);
+                if (Array.isArray(b.purgCults)) b.purgCults.forEach(add);
+                if (Array.isArray(b.purgHatas)) b.purgHatas.forEach(add);
+                if (Array.isArray(b._purg6Birds)) b._purg6Birds.forEach(add);
+                if (Array.isArray(b.purgDiscs)) b.purgDiscs.forEach(add);
+                if (Array.isArray(b.disciples)) b.disciples.forEach(add);
+            };
+            court(this);
+            try {
+                if (typeof ballLeft !== 'undefined' && ballLeft && ballLeft !== this && ballLeft.side === this.side) { add(ballLeft); court(ballLeft); }
+                if (typeof ballRight !== 'undefined' && ballRight && ballRight !== this && ballRight.side === this.side) { add(ballRight); court(ballRight); }
+            } catch (e) { }
+            return out;
+        }
+        _cyAllBodies() {
+            const out = [];
+            const push = (arr) => { if (arr) for (const v of arr) { if (v && v !== this && out.indexOf(v) < 0) out.push(v); } };
+            push(this._cyFoeList());
+            push(this._cyCourt());
+            return out;
+        }
+        _cyIsFoe(v) {
+            if (!v || v === this) return false;
+            return this._cyFoeList().indexOf(v) >= 0;
+        }
+        // 💪 thân né được (Giga lách/nhảy, i-frame) thì chày đi qua khoảng trống
+        _cyHittable(v) {
+            if (!v || v === this || v.isDead) return false;
+            try { if (typeof gmDodging380 === 'function' && gmDodging380(v)) return false; } catch (e) { }
+            try { if ((Number(v.invulnerableTimer) || 0) > 0) return false; } catch (e) { }
+            return true;
+        }
+        _cyInCone(dx, dy, d, ang, half) {
+            let da = Math.atan2(dy, dx) - ang;
+            while (da > Math.PI) da -= Math.PI * 2;
+            while (da < -Math.PI) da += Math.PI * 2;
+            return Math.abs(da) <= half;
+        }
+        _cyRadiusOf(v) {
+            if (v && typeof v.radius === 'number' && v.radius > 0) return v.radius;
+            try { if (typeof getEntityRadius === 'function') return getEntityRadius(v) || 24; } catch (e) { }
+            return 24;
+        }
+
+        // ⚖️ [R8Q-438] ĐẨY ĐÚNG CÔNG THỨC: mọi cú đẩy đi qua KÊNH ĐẨY CHUNG (shove390)
+        //    — xung lực giải theo KHỐI LƯỢNG thân (radius ∝ mass, CARYON.R / r), hệ số
+        //    chống đẩy của trang bị (equipmentKnockbackFactor), trần lực + decay 0.90 và
+        //    vận tốc px/KHUNG nên ĐÚNG dt. Quãng đường là ĐẦU VÀO → không trôi dạt.
+        _cyShove(v, nx, ny, dist, time) {
+            if (!v || v === this) return false;
+            if (!(dist > 0)) return false;
+            try {
+                if (typeof shoveDist390 === 'function') {
+                    const massMul = Math.max(0.45, Math.min(1.8, CARYON.R / caryonMass438(v)));
+                    return shoveDist390(v, nx, ny, dist * massMul, time, dist * massMul * 0.035);
+                }
+            } catch (e) { }
+            return false;
+        }
+        _cyShoveTo(v, tx, ty, dist, time) {
+            const dx = tx - v.x, dy = ty - v.y, d = Math.hypot(dx, dy) || 1;
+            return this._cyShove(v, dx / d, dy / d, dist, time);
+        }
+        // 🩸 sát thương có nhân Ngấm Vị (đúng như mô tả: +6%/lớp)
+        _cyStrike(v, dmg, nx, ny, token, amp) {
+            if (!v || v.isDead) return 0;
+            const st = (amp === false) ? 0 : caryonNgamStacks(v);
+            const d = Math.max(1, Math.round((Number(dmg) || 0) * (1 + CARYON.NGAM_AMP * st)));   // ⚜️ [R8Q-438c] round SAU he so
+            try {
+                if (token && typeof equipmentTokenDamage === 'function') { equipmentTokenDamage(token, v, d, nx * 2, ny * 2, false, this); return d; }
+            } catch (e) { }
+            try { if (v && typeof v.applyDamage === 'function') { v.applyDamage(d, nx * 2, ny * 2, false, this); return d; } } catch (e) { }
+            try { if (v && v.hp !== undefined) v.hp = Math.max(0, v.hp - d); } catch (e) { }
+            return d;
+        }
+        // 🌶️ buff đồng minh: TĂNG TỐC + KHÁNG ĐẨY (không sát thương, không debuff)
+        _cyBuffAlly(v, hasteT, hasteMul, resistT) {
+            if (!v || v === this) return false;
+            const nowMs = caryonNow438();
+            v._cyHasteUntil = Math.max(Number(v._cyHasteUntil) || 0, nowMs + hasteT * 1000);
+            v._cyHasteMul = Math.max(Number(v._cyHasteMul) || 0, hasteMul);
+            v._cyResistUntil = Math.max(Number(v._cyResistUntil) || 0, nowMs + resistT * 1000);
+            return true;
+        }
+        _cyText(x, y, txt, col) {
+            try { if (typeof addFloatingText === 'function') addFloatingText(x, y, txt, col); } catch (e) { }
+        }
+        _cyFxAdd(o) { try { this._cyFx.push(o); if (this._cyFx.length > 26) this._cyFx.shift(); } catch (e) { } }   // ⚜️ [R8Q-438c] ten method ≠ ten truong
+        // 🔨 phá tên/đạn nhẹ trong MỘT CUNG (vũ khí vật lý)
+        _cyCutProjectiles(ang, reach, halfArc) {
+            let cut = 0;
+            try {
+                if (typeof projectiles === 'undefined' || !Array.isArray(projectiles)) return 0;
+                for (const p of projectiles) {
+                    if (!p || !p.active || p.owner === this) continue;
+                    if (p._cyIndestructible || p._syIndestructible || p.isHeavy || p.heavy) continue;
+                    const dx = p.x - this.x, dy = p.y - this.y;
+                    const rr = reach + (p.radius || 8);
+                    if (Math.hypot(dx, dy) > rr) continue;
+                    if (!this._cyInCone(dx, dy, Math.hypot(dx, dy), ang, halfArc + 0.25)) continue;
+                    p.active = false;
+                    try { if (typeof equipmentFinalizeProjectile === 'function') equipmentFinalizeProjectile(p); } catch (e) { }
+                    try { if (typeof spawnSparkles === 'function') spawnSparkles(p.x, p.y); } catch (e) { }
+                    cut++;
+                }
+            } catch (e) { }
+            return cut;
+        }
+        // 🧺 RỔ LỌC: chặn & phá đạn quanh thân (mọi hướng, không cần cung)
+        _cyRingBlock() {
+            let cut = 0;
+            try {
+                if (typeof projectiles === 'undefined' || !Array.isArray(projectiles)) return 0;
+                for (const p of projectiles) {
+                    if (!p || !p.active) continue;
+                    if (p._cyIndestructible || p._syIndestructible || p.isHeavy || p.heavy) continue;
+                    const dx = p.x - this.x, dy = p.y - this.y;
+                    if (Math.hypot(dx, dy) > CARYON.K4_RING_R + (p.radius || 8)) continue;
+                    p.active = false;
+                    try { if (typeof equipmentFinalizeProjectile === 'function') equipmentFinalizeProjectile(p); } catch (e) { }
+                    try { if (typeof spawnSparkles === 'function') spawnSparkles(p.x, p.y); } catch (e) { }
+                    this._cyFxAdd({ k: 'ringHit', x: p.x, y: p.y, t: 0, max: 0.28 });
+                    cut++;
+                }
+            } catch (e) { }
+            return cut;
+        }
+        _cyZoneAt(px, py) {
+            const Z = this._cyZone;
+            if (!Z) return false;
+            return Math.hypot(px - Z.x, py - Z.y) <= Z.r;
+        }
+        _cyCanCast() {
+            if (this.isDead || this.isVanished) return false;
+            if ((this.stunTimer || 0) > 0 || (this.freezeTimer || 0) > 0 || (this.empSilenceTimer || 0) > 0) return false;
+            if (typeof gameState !== 'undefined' && (gameState === 'SPAWN_INTRO' || gameState === 'FINISHER' || gameState === 'ENDED')) return false;
+            if (this._cyUlt) return false;   // 🍲 bão khóa chiêu khác (như SAYA K4)
+            return true;
+        }
+        _cyK1Live() { return !!this._cyJet; }
+        _cyK2Live() { return !!this._cySwing; }
+        _cyK3Live() { return !!this._cyZone; }
+        _cyK4Live() { return !!this._cyUlt; }
+
+        // ══ S1 RẮC HƯƠNG CHỈ ĐỊNH ══
+        castCaryonK1() {
+            if (!this._cyCanCast() || this._cyJet) return false;
+            const ap = this._cyAimOr(this._cyFoe, CARYON.K1_REACH);
+            const ang = Math.atan2(ap.y - this.y, ap.x - this.x);
+            this._cyAimAng = ang; this._cyFace = Math.cos(ang) >= 0 ? 1 : -1;
+            this.cyK1Cd = CARYON.K1_CD;
+            this._cyJet = { ang: ang, t: 0, acc: CARYON.K1_TICK, tick: 0 };
+            this._cyFxAdd({ k: 'cast', ang: ang, t: 0, max: 0.3, i: 0 });
+            try { if (typeof audio !== 'undefined' && audio.playShot) audio.playShot(); } catch (e) { }
+            this._cyText(this.x, this.y - this.radius - 22, '🌶️ RẮC HƯƠNG', '#fbbf24');
+            return true;
+        }
+        _cyTickJet(dt) {
+            const J = this._cyJet;
+            if (!J) return;
+            J.t += dt;
+            if (J.t >= CARYON.K1_LIFE) { this._cyJet = null; return; }
+            J.acc += dt;
+            if (J.acc < CARYON.K1_TICK) return;
+            J.acc -= CARYON.K1_TICK; J.tick++;
+            for (const v of this._cyAllBodies()) {
+                if (!isFinite(v.x) || !isFinite(v.y)) continue;
+                const dx = v.x - this.x, dy = v.y - this.y, d = Math.hypot(dx, dy) || 0.01;
+                if (d > CARYON.K1_REACH + this._cyRadiusOf(v)) continue;
+                if (!this._cyInCone(dx, dy, d, J.ang, CARYON.K1_HALF)) continue;
+                if (this._cyIsFoe(v)) {
+                    if (!this._cyHittable(v)) continue;
+                    const nx = dx / d, ny = dy / d;
+                    caryonNgamAdd(v, CARYON.K1_STACK, this);
+                    this._cyStrike(v, CARYON.K1_DMG, nx, ny, null);
+                    this._cyShove(v, nx, ny, CARYON.K1_PUSH, CARYON.K1_PUSH_T);
+                } else {
+                    this._cyBuffAlly(v, CARYON.K1_HASTE_T, CARYON.K1_HASTE_MUL, CARYON.K1_RESIST_T);
+                }
+            }
+        }
+
+        // ══ S2 GIÃ NÁT HŨ ƯỚP ══
+        castCaryonK2() {
+            if (!this._cyCanCast() || this._cySwing) return false;
+            const ap = this._cyAimOr(this._cyFoe, CARYON.K2_REACH);
+            const ang = Math.atan2(ap.y - this.y, ap.x - this.x);
+            this._cyAimAng = ang; this._cyFace = Math.cos(ang) >= 0 ? 1 : -1;
+            this.cyK2Cd = CARYON.K2_CD;
+            this._cySwing = { ang: ang, t: 0 };
+            let token = null;
+            try { if (typeof equipmentBeginAttack === 'function') token = equipmentBeginAttack(this, 'caryon-k2'); } catch (e) { }
+            let hit = 0;
+            for (const v of this._cyAllBodies()) {
+                if (!isFinite(v.x) || !isFinite(v.y)) continue;
+                const dx = v.x - this.x, dy = v.y - this.y, d = Math.hypot(dx, dy) || 0.01;
+                if (d > CARYON.K2_REACH + this._cyRadiusOf(v)) continue;
+                if (!this._cyInCone(dx, dy, d, ang, CARYON.K2_ARC / 2)) continue;
+                const nx = dx / d, ny = dy / d;
+                if (this._cyIsFoe(v)) {
+                    if (!this._cyHittable(v)) continue;
+                    caryonNgamAdd(v, CARYON.K2_STACK, this);
+                    const burst = this._cyZoneAt(v.x, v.y);
+                    if (burst) { caryonNgamAdd(v, 1, this); this._cyFxAdd({ k: 'burst', x: v.x, y: v.y, t: 0, max: 0.34 }); }
+                    this._cyStrike(v, CARYON.K2_DMG + (burst ? CARYON.K3_BURST_DMG : 0), nx, ny, token);
+                    this._cyShove(v, nx, ny, CARYON.K2_PUSH, CARYON.K2_PUSH_T);
+                    hit++;
+                } else {
+                    // đồng minh: CHỈ bị hất vật lý — không sát thương, không Ngấm Vị
+                    this._cyShove(v, nx, ny, CARYON.K2_PUSH * 0.5, CARYON.K2_PUSH_T);
+                }
+            }
+            const cut = this._cyCutProjectiles(ang, CARYON.K2_REACH, CARYON.K2_ARC / 2);
+            this._cyFxAdd({ k: 'swing', ang: ang, t: 0, max: CARYON.K2_SWING + 0.22, i: 0 });
+            if (cut) this._cyText(this.x + Math.cos(ang) * 60, this.y + Math.sin(ang) * 60 - 16, '💥 PHÁ ×' + cut, '#fbbf24');
+            if (hit) { try { if (typeof screenShakeAmount !== 'undefined') screenShakeAmount = Math.max(screenShakeAmount || 0, 7); } catch (e) { } }
+            try { if (typeof audio !== 'undefined' && audio.playHit) audio.playHit(); } catch (e) { }
+            return hit > 0 || cut > 0 || true;
+        }
+        _cyTickSwing(dt) {
+            const S = this._cySwing;
+            if (!S) { if (this._cySwingP) this._cySwingP = 0; return; }
+            S.t += dt;
+            this._cySwingP = Math.max(0, Math.min(1, S.t / CARYON.K2_SWING));
+            if (S.t >= CARYON.K2_SWING) { this._cySwing = null; this._cySwingP = 0; }
+        }
+
+        // ══ S3 BỤI TIÊU PHẢN CHẤN ══
+        castCaryonK3() {
+            if (!this._cyCanCast() || this._cyZone) return false;
+            const ap = this._cyAimOr(this._cyFoe, CARYON.K3_PLACE);
+            let dx = ap.x - this.x, dy = ap.y - this.y;
+            const d = Math.hypot(dx, dy) || 1;
+            if (d > CARYON.K3_PLACE) { dx = dx / d * CARYON.K3_PLACE; dy = dy / d * CARYON.K3_PLACE; }
+            const ARENA = (typeof ARENA_SIZE !== 'undefined') ? ARENA_SIZE : 647;
+            const m = CARYON.K3_R * 0.45;
+            const x = Math.max(m, Math.min(ARENA - m, this.x + dx));
+            const y = Math.max(m, Math.min(ARENA - m, this.y + dy));
+            this._cyAimAng = Math.atan2(y - this.y, x - this.x);
+            this.cyK3Cd = CARYON.K3_CD;                 // ⏱ chỉ đếm sau khi bụi tan
+            this._cyZone = { x: x, y: y, r: CARYON.K3_R, t: 0, icd: [] };
+            this._cyFxAdd({ k: 'cast', ang: this._cyAimAng, t: 0, max: 0.3, i: 2 });
+            try { if (typeof audio !== 'undefined' && audio.playShot) audio.playShot(); } catch (e) { }
+            return true;
+        }
+        _cyTickZone(dt) {
+            const Z = this._cyZone;
+            if (!Z) return;
+            Z.t += dt;
+            if (Z.t >= CARYON.K3_LIFE) { this._cyZone = null; Z.icd = []; return; }   // ⏱ từ đây CD mới chạy
+            const nowMs = caryonNow438();
+            for (const v of this._cyFoeList()) {
+                if (!v || v === this || v.isDead) continue;
+                if (!this._cyHittable(v)) continue;
+                if (Math.hypot(v.x - Z.x, v.y - Z.y) > Z.r + this._cyRadiusOf(v) * 0.6) continue;
+                let rec = null;
+                for (const r of Z.icd) { if (r.v === v) { rec = r; break; } }
+                if (rec && (nowMs - rec.t) < CARYON.K3_ICD * 1000) continue;
+                if (rec) rec.t = nowMs; else Z.icd.push({ v: v, t: nowMs });
+                caryonNgamAdd(v, CARYON.K3_STACK, this);
+                v._cySlowUntil = Math.max(Number(v._cySlowUntil) || 0, caryonNow438() + (CARYON.K3_ICD + 0.35) * 1000);
+                this._cyStrike(v, CARYON.K3_DMG, (v.x - Z.x) / (Z.r || 1), (v.y - Z.y) / (Z.r || 1), null);
+            }
+        }
+
+        // ══ S4 BÃO GIÃ ĐẠI TIỆC ══
+        castCaryonK4() {
+            if (!this._cyCanCast() || this._cyUlt) return false;
+            const ap = this._cyAimOr(this._cyFoe, CARYON.K4_REACH);
+            const ang = Math.atan2(ap.y - this.y, ap.x - this.x);
+            this._cyAimAng = ang; this._cyFace = Math.cos(ang) >= 0 ? 1 : -1;
+            this.cyK4Cd = CARYON.K4_CD;                 // ⏱ chỉ đếm sau khi bão tan
+            this._cyUlt = { ang: ang, t: 0, beats: 0, cut: 0 };
+            this._cyDetQ = [];   // ⚜️ [R8Q-438d] xung đẩy thứ hai của nhịp cuối
+            this._cyRingA = 0;
+            this._cyFxAdd({ k: 'ult', t: 0, max: CARYON.K4_LIFE });
+            try { if (typeof screenShakeAmount !== 'undefined') screenShakeAmount = Math.max(screenShakeAmount || 0, 11); } catch (e) { }
+            try { if (typeof audio !== 'undefined' && audio.playExplosion) audio.playExplosion(); } catch (e) { try { audio.playHit(); } catch (e2) { } }
+            this._cyText(this.x, this.y - this.radius - 34, '🍲 BÃO GIÃ ĐẠI TIỆC', '#fbbf24');
+            return true;
+        }
+        _cyBeat(i) {
+            const U = this._cyUlt;
+            if (!U) return;
+            const isLast = (i === 2);
+            const ang = U.ang + (i - 1) * 0.62;
+            let token = null;
+            try { if (typeof equipmentBeginAttack === 'function') token = equipmentBeginAttack(this, 'caryon-k4'); } catch (e) { }
+            let hit = 0, det = 0;
+            for (const v of this._cyFoeList()) {
+                if (!v || v === this || v.isDead) continue;
+                if (!this._cyHittable(v)) continue;
+                const dx = v.x - this.x, dy = v.y - this.y, d = Math.hypot(dx, dy) || 0.01;
+                if (d > CARYON.K4_REACH + this._cyRadiusOf(v)) continue;
+                if (!this._cyInCone(dx, dy, d, ang, CARYON.K4_ARC / 2)) continue;
+                const nx = dx / d, ny = dy / d;
+                if (i === 0) caryonNgamAdd(v, CARYON.K4_BEAT_STACK, this);   // 🌶️ nhịp 1 cộng/làm mới
+                let push = CARYON.K4_BEAT_PUSH[i];
+                const dealt = this._cyStrike(v, CARYON.K4_BEAT_DMG[i], nx, ny, token);
+                if (isLast) {
+                    const st = caryonNgamStacks(v);
+                    if (st > 0) {
+                        caryonNgamClear(v);
+                        this._cyStrike(v, CARYON.K4_DET_PER * st, nx, ny, token, false);   // 💥 BÙNG lớp
+                        // ⚜️ [R8Q-438d] K4_DET_PUSH GIAO BẰNG XUNG THỨ HAI (0.35 s sau nhịp cuối):
+                        //    một xung chỉ tải được ~186px (PUSH390.maxForce = 20) — gộp 165+150
+                        //    sẽ bị trần NUỐT thành 186px, trái với số đã ghi trong mô tả.
+                        this._cyDetQ = this._cyDetQ || [];
+                        this._cyDetQ.push({ v: v, nx: nx, ny: ny, dist: CARYON.K4_DET_PUSH, t: 0.35 });
+                        det++;
+                        this._cyFxAdd({ k: 'det', x: v.x, y: v.y, t: 0, max: 0.42, n: st });
+                        this._cyText(v.x, v.y - 34, '💥 NGẤM VỊ ×' + st + ' · ' + Math.round(dealt + CARYON.K4_DET_PER * st), '#fb923c');
+                    }
+                }
+                this._cyShove(v, nx, ny, push, CARYON.K2_PUSH_T);
+                hit++;
+            }
+            const cut = this._cyCutProjectiles(ang, CARYON.K4_REACH, CARYON.K4_ARC / 2);
+            if (cut) U.cut += cut;
+            this._cyFxAdd({ k: 'swing', ang: ang, t: 0, max: 0.30, i: i });
+            try { if (typeof screenShakeAmount !== 'undefined') screenShakeAmount = Math.max(screenShakeAmount || 0, isLast ? 15 : 8); } catch (e) { }
+            try { if (typeof audio !== 'undefined' && audio.playHit) audio.playHit(); } catch (e) { }
+        }
+        _cyTickUlt(dt) {
+            const U = this._cyUlt;
+            if (!U) return;
+            U.t += dt;
+            this._cyRingA += dt * 6.4;
+            // ① vành rổ: chặn/phá đạn + ghì thân áp sát rim rồi kéo về tâm quét
+            this._cyRingBlock();
+            for (const v of this._cyFoeList()) {
+                if (!v || v === this || v.isDead) continue;
+                const dx = v.x - this.x, dy = v.y - this.y, d = Math.hypot(dx, dy) || 0.01;
+                if (d < CARYON.K4_RING_R * 0.55 || d > CARYON.K4_RING_R * 1.45) continue;
+                v._cySlowUntil = Math.max(Number(v._cySlowUntil) || 0, caryonNow438() + 0.45 * 1000);
+                if (typeof v._cyRingIcd === 'undefined') v._cyRingIcd = 0;
+                v._cyRingIcd -= dt;
+                if (v._cyRingIcd <= 0) {
+                    v._cyRingIcd = 0.30;
+                    this._cyShove(v, -dx / d, -dy / d, 34, 0.24);   // kéo vào tâm
+                }
+            }
+            // ② ba nhịp chày riêng biệt
+            while (U.beats < 3 && U.t >= CARYON.K4_BEAT_T[U.beats]) { this._cyBeat(U.beats); U.beats++; }
+            // ②b ⚜️ [R8Q-438d] xung đẩy nổ lớp — chạy ĐÚNG số px đã hứa, không bị trần cắt
+            if (this._cyDetQ && this._cyDetQ.length) {
+                for (const q of this._cyDetQ) {
+                    q.t -= dt;
+                    if (q.t > 0) continue;
+                    const tv = q.v;
+                    if (tv && !tv.isDead && tv.hp > 0 && this._cyHittable(tv)) this._cyShove(tv, q.nx, q.ny, q.dist, CARYON.K2_PUSH_T);
+                }
+                this._cyDetQ = this._cyDetQ.filter(q => q.t > 0);
+            }
+            if (U.t >= CARYON.K4_LIFE) {
+                this._cyUlt = null;
+                this._cyRingA = 0;
+                this._cyDetQ = [];   // ⚜️ [R8Q-438d]
+                if (U.cut) this._cyText(this.x, this.y - this.radius - 30, '🧺 CHẶN ×' + U.cut, '#fde68a');
+            }
+        }
+        _cyTickFx(dt) {
+            const a = this._cyFx;
+            if (!a || !a.length) return;
+            for (const f of a) { f.t += dt; }
+            this._cyFx = a.filter(f => f.t < (f.max || 0.3));
+        }
+
+        // ── não AI: chỉ dùng luật nhắm HIỆN HÀNH của sân ──
+        _cyThink(dt, enemy) {
+            this._cyCastT = Math.max(0, (this._cyCastT || 0) - dt);
+            if (!enemy || enemy.isDead || enemy.isVanished) return;
+            if ((this.stunTimer || 0) > 0 || (this.freezeTimer || 0) > 0 || (this.empSilenceTimer || 0) > 0) return;
+            if (this._cyUlt) return;
+            const d = Math.hypot(enemy.x - this.x, enemy.y - this.y);
+            const ready = (cd) => (cd || 0) <= 0.02;
+            if (ready(this.cyK4Cd) && !this._cyK4Live() && d < CARYON.K4_RING_R * 1.5) {
+                if (this.castCaryonK4()) { this._cyCastT = 0.45; return; }
+            }
+            if (ready(this.cyK2Cd) && !this._cyK2Live() && d < CARYON.K2_REACH + 40) {
+                if (this.castCaryonK2()) { this._cyCastT = 0.34; return; }
+            }
+            if (ready(this.cyK3Cd) && !this._cyK3Live() && d < CARYON.K3_PLACE) {
+                if (this.castCaryonK3()) { this._cyCastT = 0.40; return; }
+            }
+            if (ready(this.cyK1Cd) && !this._cyK1Live() && d < CARYON.K1_REACH + 60) {
+                if (this.castCaryonK1()) { this._cyCastT = 0.30; return; }
+            }
+        }
+        _cyMove(dt, enemy) {
+            if (!enemy || enemy.isDead || enemy.isVanished) return;
+            const dx = enemy.x - this.x, dy = enemy.y - this.y, d = Math.hypot(dx, dy) || 1;
+            const ux = dx / d, uy = dy / d;
+            const want = 112;
+            let sp = 3.4;
+            if (d < want - 30) sp = -2.2; else if (d < want + 30) sp = 0.5;
+            this._cyStrafeT = (this._cyStrafeT || 0) - dt;
+            if (this._cyStrafeT <= 0) { this._cyStrafeT = 0.8 + Math.random() * 1.1; this._cyStrafe = Math.random() < 0.5 ? 1 : -1; }
+            this.vx = ux * sp + (-uy) * this._cyStrafe * 1.8;
+            this.vy = uy * sp + (ux) * this._cyStrafe * 1.8;
+            this._cyFace = ux >= 0 ? 1 : -1;
+        }
+
+        // ── vòng đời ──
+        update(dt, target) {
+            if (typeof gameState !== 'undefined' && gameState === 'SPAWN_INTRO') return;
+            if (typeof isRewindInProgress === 'function' && isRewindInProgress()) return;
+            if (this.isDead) {
+                this._cyJet = null; this._cySwing = null; this._cyZone = null; this._cyUlt = null; this._cyDetQ = []; this._cyFx = [];
+                return;
+            }
+            if (typeof gameState !== 'undefined' && (gameState === 'FINISHER' || gameState === 'ENDED')) return;
+            // ⏱ [R8Q-438] BẮT BUỘC — THỜI LƯỢNG CHIÊU KHÔNG TÍNH VÀO HỒI CHIÊU:
+            //    đồng hồ ĐỨNG Y nguyên khi hiệu ứng của chính chiêu còn sống.
+            if (!this._cyK1Live()) this.cyK1Cd = Math.max(0, (this.cyK1Cd || 0) - dt);
+            if (!this._cyK2Live()) this.cyK2Cd = Math.max(0, (this.cyK2Cd || 0) - dt);
+            if (!this._cyK3Live()) this.cyK3Cd = Math.max(0, (this.cyK3Cd || 0) - dt);
+            if (!this._cyK4Live()) this.cyK4Cd = Math.max(0, (this.cyK4Cd || 0) - dt);
+            const _cyNow = caryonNow438();
+            if ((this._cyHasteUntil || 0) <= _cyNow) this._cyHasteMul = 0;
+            this._cyTickJet(dt);
+            this._cyTickSwing(dt);
+            this._cyTickZone(dt);
+            this._cyTickUlt(dt);
+            this._cyTickFx(dt);
+            this._aiDriven = !(typeof isHumanControlledBall === 'function' && isHumanControlledBall(this));
+            let foe = this._enemyOf(target);
+            if (this._aiDriven) {
+                try { if (typeof pickSmartTarget === 'function') foe = pickSmartTarget(this, foe, 620) || foe; } catch (e) { }
+                this._cyFoe = foe || null;
+                this._cyThink(dt, foe);
+                this.updatePhysics(dt);
+                this._cyMove(dt, foe);
+            } else {
+                // 🎯 tay người: KHÔNG có đích tự động — mọi kỹ năng bắn theo hướng chỉ định
+                this._cyFoe = null;
+                this.updatePhysics(dt);
+            }
+            this.controlSpeedMul = ((this._cyHasteUntil || 0) > caryonNow438()) ? (1 + (this._cyHasteMul || 0)) : 1;
+        }
+    }
+
 class SayaBall extends Ball {
     constructor(x, y, name = 'SAYA', color = '#5EEAD4', side = 'left') {
         super(name, x, y, SAYA_KIT.R, color, side);
@@ -42559,7 +43629,8 @@ ctx.fillStyle = '#fcd34d';                     // răng vương miện nsô lên
             valen: 'VALEN',   // ⚜️
             zer0: 'ZER0', godofwar: 'Wrath of Abyss', voidexistence: 'V̷O̷I̷D̷_̸E̷X̸I̶S̷T̸E̶N̷C̶E̷',
             pentas: 'Pentas (5-Eyed)', grandmaster: 'Grandmaster ♔', sirmalakor: 'Sir Malakor',
-            abyssal: 'Abyssal One-Eyed', axehunter: 'Axe Hunter', plasmaricochet: 'Plasma Ricochet',
+            caryon: 'CARYON',   // 🌶️ [R8Q-438]
+             abyssal: 'Abyssal One-Eyed', axehunter: 'Axe Hunter', plasmaricochet: 'Plasma Ricochet',
             phantomfan: 'Phantom Fan', timetraveler: 'AEON', plague: 'Plague Alchemist',
             chronovoid: 'Chrono Void', cursed: 'The Cursed One', depressed: 'Sloth',
             reaper: 'Soul Reaper', gambler: 'Gambit', cultists: 'The Cultists',
@@ -42595,6 +43666,7 @@ ctx.fillStyle = '#fcd34d';                     // răng vương miện nsô lên
             if (ball.isValen) return 'valen';   // ⚜️
             if (ball.isGigaMonk) return 'gigamonk';   // 💪 [R8Q-364]
             if (ball.isSaya) return 'saya';   // 🌸 [R8Q-384]
+            if (ball.isCaryon) return 'caryon';   // 🌶️ [R8Q-438]
             if (ball.isOathbreaker) return 'oathbreaker';   // ⛓️ [R8Q-413] boss AI-only
             return null;
         }
@@ -70831,6 +71903,7 @@ let _syK4SlowApplied = 1;
             'DAIKEN': 'odaichi', 'Valkyria': 'valkyria', 'Kazuya': 'kazuya', 'Magnetar': 'magnetar',
             'Marshal': 'marshal', 'Arcanum': 'arcanum', 'ZER0': 'zer0', 'Plasma Ricochet': 'plasmaricochet',
             'VALEN': 'valen', 'GIGA MONK': 'gigamonk', 'SAYA': 'saya', 'THE GRAND JESTER': 'grandjester', 'Grand Jester': 'grandjester',
+            'CARYON': 'caryon', 'CARYON – Đầu Bếp Gia Vị': 'caryon',   // 🌶️ [R8Q-438]
             'THE OATHBREAKER SPHERE': 'oathbreaker', 'Oathbreaker Sphere': 'oathbreaker', 'Quả Cầu Phá Thề': 'oathbreaker',   // ⛓️ [R8Q-413]
             'Phantom Fan': 'phantomfan', 'Chrono Void': 'chronovoid', 'Abyssal': 'abyssal',
             'Soul Reaper': 'reaper', 'AEON': 'timetraveler', 'Pentas': 'pentas',
@@ -70867,6 +71940,10 @@ let _syK4SlowApplied = 1;
             if (!raw) return raw;
             // 🌐 [R8Q-378] T68: riêng GIGA MONK — chữ nổi trên đầu dịch sang 13 thứ tiếng
             if ((ball && ball.isGigaMonk) || raw === 'GIGA MONK') return gmFloatingName378();
+            // 🌶️ [R8Q-438d] TIEU CHI 1: CARYON ra trận CHỈ mang HEAD "CARYON" — mọi chữ sau
+            //    gạch ngang (danh hiệu "Đầu Bếp Gia Vị") bị xóa trên thân, ở CẢ 13 ngôn ngữ.
+            //    Danh hiệu đã dịch vẫn giữ nguyên ở sảnh + codex (I18N_BALLNAME_260/NPA_BALL_TITLE_405).
+            if ((ball && ball.isCaryon) || /^CARYON(\s*[\u2013\u2014-]|$)/.test(raw)) return 'CARYON';
             try {
                 if (typeof window !== 'undefined' && typeof window.ballDisplayName260 === 'function') {
                     const id = _TAG298_MAP[raw];
@@ -77446,6 +78523,15 @@ let want = base * mult * (((M.beatMul && M.beatMul[(this._obBeat | 0) % 3]) || 1
                 const _mg = new MagnetarBall(x, y, 'MAGNETAR', color, side);
                 if (side !== 'left') { const _p = PALETTES.magnetar; if (_p && _p.right) _mg.color = _p.right; }
                 return _mg;
+            }
+            if (type === 'caryon') {
+                // 🌶️ [R8Q-438] CARYON — «Đinh Hương – Đầu Bếp Gia Vị». Gẹp CÙNG LOẠI →
+                //    startMatch gắn cờ isCaryonMirror: thân, chày giã, rổ lọc, tia hương,
+                //    bụi tiêu và vòng chắn đều đổi màu theo caryonPalette().
+                const _cyB = new CaryonBall(x, y, 'CARYON', color, side);
+                const _pCy = PALETTES.caryon;
+                if (side !== 'left' && _pCy && _pCy.right) _cyB.color = _pCy.right;
+                return _cyB;
             }
             if (type === 'kazuya') {
                 // 🩸 [R8Q-88] người kế thừa mạc phủ. Đổi màu khi gặp bóng CÙNG LOẠI do
@@ -101282,7 +102368,8 @@ _msTankDrive(dt) {
                 bl.isMagnetarMirror = false;   // 🧲 [R8Q-106]
                 bl.isValenMirror = false;
                 bl.isGigaMonkMirror = false;   // 💪 [R8Q-364]
-                bl.isSayaMirror = false;   // 🌸 [R8Q-384]
+                bl.isSayaMirror = false;
+                bl.isCaryonMirror = false;   // 🌶️ [R8Q-438]   // 🌸 [R8Q-384]
             }
             if (br && !sameType) {
                 br.isCrimsonMirror = false;
@@ -101296,7 +102383,8 @@ _msTankDrive(dt) {
                 br.isMagnetarMirror = false;   // 🧲 [R8Q-106]
                 br.isValenMirror = false;
                 br.isGigaMonkMirror = false;   // 💪 [R8Q-364]
-                br.isSayaMirror = false;   // 🌸 [R8Q-384]
+                br.isSayaMirror = false;
+                br.isCaryonMirror = false;   // 🌶️ [R8Q-438]   // 🌸 [R8Q-384]
             }
             if (bl && br && sameType) {
                 const getSkinKey = (b) => {
@@ -101391,6 +102479,12 @@ _msTankDrive(dt) {
                     br.isSkinMirror = false;
                     br.isSayaMirror = true;
                     br.color = (PALETTES.saya && PALETTES.saya.right) || '#f472b6';
+                } else if (lt === 'caryon') {
+                    // 🌶️ [R8Q-438] CARYON vs CARYON: bản phải chuyển sang XANH LÁ — thân,
+                    //    chày giã, rổ lọc, tia hương, vùng bụi tiêu và vòng khiên đều theo caryonPalette.
+                    br.isSkinMirror = false;
+                    br.isCaryonMirror = true;
+                    br.color = (PALETTES.caryon && '#a3e635') || '#a3e635';
                 } else if (lt === 'gigamonk') {
                     // 💪 [R8Q-364] GIGA MONK vs GIGA MONK: bản phải chuyển sang XANH BĂNG —
                     //    thân, đầu cầu, chuỗi hạt, sash và sóng xung kích đổi màu theo gmPalette().
@@ -110359,6 +111453,16 @@ function handleFinisherLogic(dt, rawDt) {
                 lore: "SAYA – Tàng Phong & Vệt Chém\n• Phân loại: Đấu sĩ · Vật lý — cận chiến cơ động, kiểm soát chiến trường\n• Chỉ số: 1000 HP · katana + dây thép · tài nguyên Áp Lực (tối đa 300) · mọi sát thương ×1.2\n• Nội tại: cọ/húc trúng địch +20 Áp Lực; mỗi đòn trúng để lại Vệt Chém (tối đa 3 vệt, sống 7s) — chạm vào là dính PHONG NGÂN (rỉa 1s, cắt 35% tốc)\n• Bộ chiêu: S1 Đoạn Phong · S2 Neo Kiếm · S3 Phản Đao · S4 Thủy Kính Bạt Đao (đa giác Vệt Chém: D = min(260, 75 + 25·số vết + 0,35·√diện tích), giật vào tâm, [R8Q-401 v28] đánh dấu RÁCH GIÁP +15% sát thương nhận vào, 3s)\n• Luật riêng: thời lượng chiêu không tính vào hồi chiêu; gặp bóng cùng loại thì đổi màu",   // 📖 [R8Q-387] gọn như mọi bóng khác\n                // 📖 [R8Q-384b] TỔNG QUAN đúng chuẩn: MỖI KỸ NĂNG MỘT DÒNG ('|' → bullet), tên ĐÚNG NHƯ HUD
                 //    (ĐOẠN PHONG / NEO KIẾM / PHẢN ĐAO / THỦY KÍNH BẠT ĐAO) + 3 HIỆU ỨNG CÓ TÊN & MÔ TẢ: ÁP LỰC · PHONG NGÂN · RÁCH GIÁP.
                 skills: 'S1 ĐOẠN PHONG (hồi 1s): quét vỏ 110° tầm 100px, 22 sát thương ×1.2 = 26,4 + ĐẨY 130px (đẩy chuẩn khoảng cách, không bay qua sàn), +6 Áp Lực; kiếm đã cắm (tường / tường dựng / thân địch) → GIẬT DÂY kéo địch gần sợi chỉ khựng 0.15s | S2 NEO KIẾM (hồi 4.5s, tốn 30 Áp Lực, 2 nhịp): nhịp1 phóng katana cắm tường — địch chạm dây bật phựt cắt, khựng 0.6s + Vệt Chém + min(110, 28+0.18×max(0,L−120)+0.06×v) ×1.2; lưỡi cũng GĂM VÀO THÂN ĐỊCH: 30 ST chuẩn ×1.2 = 36 + 40 ST ×1.2 = 48, khựng 0.6s, Vệt Chém, kiếm bị thân che khi địch quay lưng; THU VỀ giật thêm 35 ×1.2 = 42 + rớt 1 Vệt Chém, rồi SAYA LAO THÂN 840px/s vào kiếm — chạm địch 35 ×1.2 = 42 + Vệt Chém; kiếm găm được cả TƯỜNG DỰNG (barricade / Chiến Lũy) | S3 PHẢN ĐAO (hồi 6s): dựng vỏ chặn 0.35s — chặn trúng thì miễn 100% đòn đó, hit-stop, +25 Áp Lực, hất ngược kẻ tấn công (hoặc phản ngược đạn) và khắc 1 Vệt Chém; trượt → tự khựng 0.2s | S4 THỦY KÍNH BẠT ĐAO (100 Áp Lực): khựng 0.3s rồi cả mạng lưới Vệt Chém (kéo dài chạm tường, dày 22px) nổ — sát thương do ĐA GIÁC NỨT: tâm là thân SAYA, mỗi đỉnh là một mốc nứt (tối đa 3) ⇒ D = min(260, 75 + 25·số vết + 0,35·√diện tích px²) — 2 vết, tam giác 25.000 px² ⇒ ≈180; ai nằm TRONG đa giác nhận D như SÁT THƯƠNG CHUẨN và bị GIẬT VÀO TÂM, ai chỉ dính đường cắt cũng nhận D; chỉ 1 mốc (đa giác không khép) → đường chém xuyên gây đúng 100; mọi kẻ trúng áp RÁCH GIÁP +15%/3s, xóa hết vệt | ÁP LỰC (chip teal trên SAYA): tài nguyên nội tại tối đa 300 — cọ/húc địch +20, S1 +6, S3 +25, hấp thụ Vệt Chém +12; S2 tốn 30, S4 tốn 100 | PHONG NGÂN (chip teal trên địch): sát thương Vệt Chém — chạm vệt ăn min(60, 30+0.05×v) ×1.2 rải đều trong 1s + cắt 35% vận tốc; vệt SỐNG 7s, TỐI ĐA 3 VỆT và không tan khi chạm ⇒ đứng trên vệt nhận sát thương LIÊN TỤC; SAYA đi hoặc lướt qua vệt đều HẤP THỤ | RÁCH GIÁP / NỨT GIÁP (chip đỏ trên địch): S4 khắc 3s — địch nhận thêm 15% sát thương từ mọi nguồn | ĐỠ S2 (chip −30% trên SAYA): khi S2 còn hiệu lực (kiếm ngoài / dây găng / đang lướt / kiếm găm vào địch) nàng nhận −30% sát thương | KIẾM GĂM (chip GĂM trên địch): katana S2 găm vào thân địch — 2 đòn 30 chuẩn + 40, khựng 0.6s, thu về giật 35, găm được cả tường dựng'
+            },
+            {
+                id: 'caryon',
+                name: 'CARYON – Đầu Bếp Gia Vị',
+                cats: ['Đấu sĩ'],
+                cost: 0,
+                eventOnly: false,
+                color: '#F59E0B',
+                lore: "CARYON – Đầu Bếp Gia Vị\n• Phân loại: Đấu sĩ · Vật lý — cận chiến gia vị, đẩy lùi chính xác\n• Số: 1050 HP · CHÀY GIÃ + RỔ LỌ · bốn chiêu\n• Hiệu ứng mới: NGẤM VỊ (tối đa 4 lớp, +6% sát thương mỗi lớp, bùng khi S4 giáng đòn cuối)\n• Đẩy: mọi cú đầu đi qua kênh đẩy chung, giải theo KHỐI LƯỢNG thân và dt \u2014 đúng số px đã ghi, không trôi\n• Tay người: chiêu bay đÚNG hướng chỉ, không tự nhắm địch; AI theo luật nhắm hiện hành\n• Gẹp cùng loại: đổi màu đồng bộ thân + chày + rổ + tia hương + bụi tiêu",
+                skills: "S1 RẮC HƯƠNG CHỈ ĐỊNH (hồi 7,2s sau 1,2s phòn): tía 235px/mở 46°, mỗi 0,25s 15 sát thương + đẩy 26px + 1 lớp Ngấm Vị; đồng minh/đồng hành +22% tốc, −40% đẩy, 3,0s · S2 GIÃ NÁT HŨ ƯỚp (hồi 5,6s): chày giã cung 140° tầm 120px, 46 sát thương, ĐẨY ĐÚNG 130px theo khối lượng+dt, phá tên/đạn nhẹ \n· S3 BỤI TIÊU PHẢN CHẤN (hồi 11,0s CHỈ sau 4,0s bụi): vùng 92px, mỗi 0,55s 15 sát thương + 1 lớp + chậm 18%; bị chày đánh trong bụi → +34 sát thương \n· S4 BÃO GIÃ ĐẠI TIỆC (hồi 24,0s sau 2,6s bão): rổ lọc = vòng khiên 118px chặn/phá tên, đạn nhẹ, vật bay + ghì thân áp sát kéo về tâm; chày giã 3 nhịp 52→62→96 sát thương, đẩy 95→115→165px; nhịp cuối BÙNG tối đa 4 lớp: +26/lớp và đẩy thêm 150px"
             }
         ];
 
@@ -110387,7 +111491,7 @@ function handleFinisherLogic(dt, rawDt) {
             const _sb190 = document.getElementById('codexSkillBar186');
             if (_sb190) _sb190.style.display = (activeTabId === 'codexTabLore186' || activeTabId === 'codexTabSkin186') ? 'none' : 'flex';
         }
-        const CODEX_TAXONOMY188 = {"oathbreaker":[["Kẻ phá rối","Kiểm soát"],["Trùm cuối"]],"valen":[["Đấu sĩ","Chỉ huy"],["Kiểm soát"]],"arcanum":[["Phép thuật","Kiểm soát"],[]],"abyssal":[["Phép thuật","Kiểm soát"],["Thần","Sự kiện"]],"zer0":[["Sát thủ","Đấu sĩ"],[]],"odaichi":[["Đấu sĩ","Chỉ huy"],[]],"equinox":[["Đấu sĩ","Sát thủ"],["Thần"]],"valkyria":[["Đấu sĩ","Chỉ huy"],["Thần"]],"marshal":[["Xạ thủ","Chỉ huy"],[]],"magnetar":[["Xạ thủ","Kiểm soát"],[]],"kazuya":[["Đấu sĩ","Hồi máu"],[]],"ryuou":[["Đấu sĩ","Kiểm soát"],["Trùm cuối"]],"sirmalakor":[["Đấu sĩ","Chỉ huy"],[]],"chronovoid":[["Phép thuật","Hồi máu"],["Thần"]],"axehunter":[["Đấu sĩ","Chỉ huy"],["Kẻ diệt thần"]],"grandmaster":[["Chỉ huy","Kiểm soát"],["Sự kiện"]],"depressed":[["Kẻ phá rối"],[]],"gambler":[["Hồi máu"],[]],"plasmaricochet":[["Xạ thủ"],["Bóng gốc","Sự kiện"]],"plague":[["Kẻ phá rối","Kiểm soát"],[]],"cursed":[["Đấu sĩ","Phép thuật"],["Kẻ diệt thần"]],"reaper":[["Sát thủ","Hồi máu"],["Thần","Sự kiện"]],"phantomfan":[["Hồi máu","Kiểm soát"],[]],"timetraveler":[["Kẻ phá rối","Kiểm soát"],[]],"cultists":[["Phép thuật","Hồi máu"],["Thần"]],"pentas":[["Phép thuật","Kiểm soát"],["Thần"]],"voidexistence":[["Phép thuật","Kẻ phá rối"],["Thần"]],"godofwar":[["Đấu sĩ"],["Thần","Kẻ diệt thần"]],"aethelred":[["Đấu sĩ","Chỉ huy"],["Trùm cuối"]],"grandjester":[["Kẻ phá rối"],["Trùm cuối"]],"gigamonk":[["Đấu sĩ"],[]],"saya":[["Đấu sĩ"],[]]};
+        const CODEX_TAXONOMY188 = {"oathbreaker":[["Kẻ phá rối","Kiểm soát"],["Trùm cuối"]],"valen":[["Đấu sĩ","Chỉ huy"],["Kiểm soát"]],"arcanum":[["Phép thuật","Kiểm soát"],[]],"abyssal":[["Phép thuật","Kiểm soát"],["Thần","Sự kiện"]],"zer0":[["Sát thủ","Đấu sĩ"],[]],"odaichi":[["Đấu sĩ","Chỉ huy"],[]],"equinox":[["Đấu sĩ","Sát thủ"],["Thần"]],"valkyria":[["Đấu sĩ","Chỉ huy"],["Thần"]],"marshal":[["Xạ thủ","Chỉ huy"],[]],"magnetar":[["Xạ thủ","Kiểm soát"],[]],"kazuya":[["Đấu sĩ","Hồi máu"],[]],"ryuou":[["Đấu sĩ","Kiểm soát"],["Trùm cuối"]],"sirmalakor":[["Đấu sĩ","Chỉ huy"],[]],"chronovoid":[["Phép thuật","Hồi máu"],["Thần"]],"axehunter":[["Đấu sĩ","Chỉ huy"],["Kẻ diệt thần"]],"grandmaster":[["Chỉ huy","Kiểm soát"],["Sự kiện"]],"depressed":[["Kẻ phá rối"],[]],"gambler":[["Hồi máu"],[]],"plasmaricochet":[["Xạ thủ"],["Bóng gốc","Sự kiện"]],"plague":[["Kẻ phá rối","Kiểm soát"],[]],"cursed":[["Đấu sĩ","Phép thuật"],["Kẻ diệt thần"]],"reaper":[["Sát thủ","Hồi máu"],["Thần","Sự kiện"]],"phantomfan":[["Hồi máu","Kiểm soát"],[]],"timetraveler":[["Kẻ phá rối","Kiểm soát"],[]],"cultists":[["Phép thuật","Hồi máu"],["Thần"]],"pentas":[["Phép thuật","Kiểm soát"],["Thần"]],"voidexistence":[["Phép thuật","Kẻ phá rối"],["Thần"]],"godofwar":[["Đấu sĩ"],["Thần","Kẻ diệt thần"]],"aethelred":[["Đấu sĩ","Chỉ huy"],["Trùm cuối"]],"grandjester":[["Kẻ phá rối"],["Trùm cuối"]],"gigamonk":[["Đấu sĩ"],[]],"saya":[["Đấu sĩ"],[]],"caryon":[["Đấu sĩ"],[]]};
         CODEX_DATA.forEach(item => {
             const entry = CODEX_TAXONOMY188[item.id];
             if (!entry || entry[0].length < 1 || entry[0].length > 2) throw new Error('Codex taxonomy incomplete: ' + item.id);
@@ -115863,19 +116967,19 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
 
         // 🌐 [R8Q-260] I18N_BALLNAME_260 — 13 ngôn ngữ cho các chuỗi còn sót trong ảnh chụp người chơi
         window.I18N_BALLNAME_260 = {
-            "vi": { "oathbreaker": "THE OATHBREAKER SPHERE – QUẢ CẦU PHÁ THỀ",   "abyssal": "KẺ MỘT MẮT VỰC THẲM", "zer0": "ZER0 – Bậc Thầy Tối Thượng", "odaichi": "DAIKEN – LÃNH CHÚA CỦA ODACHI", "equinox": "EQUINOX – CÁN CÂN QUANG ÁM", "valkyria": "VALKYRIA – NỮ THẦN CHIẾN TRƯỜNG", "arcanum": "ARCANUM – HUYỀN PHÁP SƯ CỔ NGỮ", "marshal": "MARSHAL – THIẾT QUÂN LUẬT", "magnetar": "MAGNETAR – LÕI PHẢN ỨNG TỪ", "kazuya": "KAZUYA – HUYẾT MẠCH SIÊU TÁI TẠO", "ryuou": "RYUOU – THIÊN LONG BÁ VƯƠNG", "sirmalakor": "SIR MALAKOR – HIỆP SĨ THÀNH TRÌ", "chronovoid": "CHRONO VOID – KẺ NUỐT THỜI GIAN", "axehunter": "AXE HUNTER – THỢ SĂN SẮT THÉP", "grandmaster": "GRANDMASTER – BẬC THẦY CỜ ĐẠO", "depressed": "KẺ TRẦM CẢM – BÓNG TỐI CÔ ĐƠN", "gambler": "GAMBLER – CON BẠC VÔ ĐỊNH", "plasmaricochet": "PLASMA RICOCHET – ĐẠN LỬA NẢY", "plague": "PLAGUE ALCHEMIST – NHÀ GIẢ KIM DỊCH HẠCH", "cursed": "KẺ BỊ NGUYỀN – LỜI THỀ ĐEN TỐI", "reaper": "SOUL REAPER – TỬ THẦN GẶT LINH HỒN", "phantomfan": "PHANTOM FAN – QUẠT BÓNG THỜI KHÔNG", "timetraveler": "AEON – NGƯỜI ĐI XUYÊN THỜI GIAN", "cultists": "GIÁO PHÁI CUỒNG TÍN – TAY SAI CỦA THẦN", "pentas": "PENTAS – NGŨ GIÁC LUÂN HỒI", "voidexistence": "HƯ VÔ TỒN TẠI – KẺ NGOÀI CÕI", "godofwar": "CHIẾN THẦN – WRATH OF ABYSS", "aethelred": "AETHELRED – QUỐC VƯƠNG BẤT DIỆT", "valen": "VALEN – THÀNH TRÌ GIẢ KIM" },
-            "en": { "oathbreaker": "THE OATHBREAKER SPHERE – THE OATHBREAKING SPHERE",   "abyssal": "ABYSSAL ONE-EYED", "zer0": "ZER0 – The Apex Virtuoso", "odaichi": "DAIKEN – THE WARLORD OF THE ODACHI", "equinox": "EQUINOX – Scales of Light and Dark", "valkyria": "VALKYRIA – Goddess of the Battlefield", "arcanum": "ARCANUM – Arcanist of the Old Tongue", "marshal": "MARSHAL – The Iron Ordinance", "magnetar": "MAGNETAR – Magnetic Reactor Core", "kazuya": "KAZUYA – Ultra-Regen Bloodline", "ryuou": "RYUOU – The Heavenly Dragon King", "sirmalakor": "SIR MALAKOR – Knight of the Citadel", "chronovoid": "CHRONO VOID – The Devourer of Time", "axehunter": "AXE HUNTER – Ironclad Hunter", "grandmaster": "GRANDMASTER – Master of the Board", "depressed": "THE DEPRESSED ONE – Lonely Shadow", "gambler": "GAMBLER – The Dice of Fate", "plasmaricochet": "PLASMA RICOCHET – The Bouncing Star", "plague": "PLAGUE ALCHEMIST – The Poison Sage", "cursed": "THE CURSED ONE – Oath of Dread", "reaper": "SOUL REAPER – Harvester of Souls", "phantomfan": "PHANTOM FAN – Fan of the Void", "timetraveler": "AEON – Walker of Eras", "cultists": "THE CULTISTS – Hands of the God", "pentas": "PENTAS – The Fivefold Wheel", "voidexistence": "VOID EXISTENCE – Beyond the Veil", "godofwar": "WRATH OF ABYSS – The War God", "aethelred": "AETHELRED – The Undying King", "valen": "VALEN – The Golden Bastion" },
-            "ja": { "oathbreaker": "THE OATHBREAKER SPHERE – 誓約破りの球体",   "abyssal": "深淵の隻眼", "zer0": "ZER0 – 極致の巨匠", "odaichi": "DAIKEN – 野太刀の軍閥", "equinox": "EQUINOX – 光闇の天秤", "valkyria": "VALKYRIA – 戦場の女神", "arcanum": "ARCANUM – 古語の秘術師", "marshal": "MARSHAL – 鉄の軍律", "magnetar": "MAGNETAR – 磁気反応炉心", "kazuya": "KAZUYA – 超再生の血脈", "ryuou": "RYUOU – 九天の龍王", "sirmalakor": "SIR MALAKOR – 城塞の騎士", "chronovoid": "CHRONO VOID – 時の虚無", "axehunter": "AXE HUNTER – 鉄騎の狩人", "grandmaster": "GRANDMASTER – 盤上の宗師", "depressed": "うつ病者 – 孤独の影", "gambler": "GAMBLER – 運命の賭博師", "plasmaricochet": "PLASMA RICOCHET – 跳弾の星", "plague": "PLAGUE ALCHEMIST – 疫病の錬金術師", "cursed": "呪われし者 – 戦慄の誓い", "reaper": "SOUL REAPER – 魂を刈る死神", "phantomfan": "PHANTOM FAN – 虚空の扇", "timetraveler": "AEON – 時空の旅人", "cultists": "狂信教団 – 神の使徒", "pentas": "PENTAS – 五芒の輪", "voidexistence": "虚無存在 – 界の外", "godofwar": "深淵の怒り – 戦神", "aethelred": "AETHELRED – 不滅の王", "valen": "VALEN – 黄金の要塞" },
-            "ko": { "oathbreaker": "THE OATHBREAKER SPHERE – 서약을 깨는 구",   "abyssal": "심연의 외눈", "zer0": "ZER0 – 극치의 거장", "odaichi": "DAIKEN – 오타치의 군벌", "equinox": "EQUINOX – 빛과 어둠의 저울", "valkyria": "VALKYRIA – 전장의 여신", "arcanum": "ARCANUM – 고어의 비술사", "marshal": "MARSHAL – 철의 군율", "magnetar": "MAGNETAR – 자기 반응로 코어", "kazuya": "KAZUYA – 초재생 혈통", "ryuou": "RYUOU – 천룡패왕", "sirmalakor": "SIR MALAKOR – 성채의 기사", "chronovoid": "CHRONO VOID – 시간의 공허", "axehunter": "AXE HUNTER – 철기 사냥꾼", "grandmaster": "GRANDMASTER – 반상의 대가", "depressed": "우울한 자 – 고독의 그림자", "gambler": "GAMBLER – 운명의 도박사", "plasmaricochet": "PLASMA RICOCHET – 도탄의 별", "plague": "PLAGUE ALCHEMIST – 역병 연금술사", "cursed": "저주받은 자 – 공포의 맹세", "reaper": "SOUL REAPER – 영혼을 거두는 사신", "phantomfan": "PHANTOM FAN – 공허의 부채", "timetraveler": "AEON – 시간의 여행자", "cultists": "광신도단 – 신의 사도", "pentas": "PENTAS – 오각의 수레바퀴", "voidexistence": "공허 존재 – 경계 밖", "godofwar": "심연의 분노 – 전쟁신", "aethelred": "AETHELRED – 불멸의 왕", "valen": "VALEN – 황금의 성채" },
-            "zh": { "oathbreaker": "THE OATHBREAKER SPHERE – 破誓之球",   "abyssal": "深渊独眼", "zer0": "ZER0 – 至极名家", "odaichi": "DAIKEN – 野太刀军阀", "equinox": "EQUINOX – 光暗之秤", "valkyria": "VALKYRIA – 战场女神", "arcanum": "ARCANUM – 古语秘法师", "marshal": "MARSHAL – 铁血军律", "magnetar": "MAGNETAR – 磁反应堆核心", "kazuya": "KAZUYA – 超再生血脉", "ryuou": "RYUOU – 天龙霸王", "sirmalakor": "SIR MALAKOR – 城塞骑士", "chronovoid": "CHRONO VOID – 时间虚空", "axehunter": "AXE HUNTER – 铁骑猎手", "grandmaster": "GRANDMASTER – 棋盘宗师", "depressed": "抑郁者 – 孤独之影", "gambler": "GAMBLER – 命运赌徒", "plasmaricochet": "PLASMA RICOCHET – 跳弹之星", "plague": "PLAGUE ALCHEMIST – 瘟疫炼金师", "cursed": "被诅咒者 – 恐惧之誓", "reaper": "SOUL REAPER – 收割灵魂的死神", "phantomfan": "PHANTOM FAN – 虚空之扇", "timetraveler": "AEON – 时空旅人", "cultists": "狂信教团 – 神之使徒", "pentas": "PENTAS – 五芒之轮", "voidexistence": "虚空存在 – 界外之影", "godofwar": "深渊之怒 – 战神", "aethelred": "AETHELRED – 不灭之王", "valen": "VALEN – 黄金壁垒" },
-            "es": { "oathbreaker": "THE OATHBREAKER SPHERE – LA ESFERA ROMPEJURAMENTOS",   "abyssal": "Tuerto del Abismo", "zer0": "ZER0 – El Virtuoso Apex", "odaichi": "DAIKEN – El Caudillo del Odachi", "equinox": "EQUINOX – Balanza de Luz y Sombra", "valkyria": "VALKYRIA – Diosa del Campo de Batalla", "arcanum": "ARCANUM – Arcanista de la Lengua Antigua", "marshal": "MARSHAL – La Ordenanza de Hierro", "magnetar": "MAGNETAR – Núcleo Reactor Magnético", "kazuya": "KAZUYA – Linaje de Ultrarregeneración", "ryuou": "RYUOU – El Rey Dragón Celestial", "sirmalakor": "SIR MALAKOR – Caballero de la Ciudadela", "chronovoid": "CHRONO VOID – El Devorador del Tiempo", "axehunter": "AXE HUNTER – Cazador Acorazado", "grandmaster": "GRANDMASTER – Maestro del Tablero", "depressed": "EL DEPRIMIDO – Sombra Solitaria", "gambler": "GAMBLER – El Tahúr del Destino", "plasmaricochet": "PLASMA RICOCHET – Estrella Rebote", "plague": "PLAGUE ALCHEMIST – El Alquimista de la Peste", "cursed": "EL MALDITO – Juramento de Terror", "reaper": "SOUL REAPER – Segador de Almas", "phantomfan": "PHANTOM FAN – Abanico del Vacío", "timetraveler": "AEON – Viajero del Tiempo", "cultists": "LOS CULTISTAS – Manos del Dios", "pentas": "PENTAS – La Rueda Quíntuple", "voidexistence": "EXISTENCIA DEL VACÍO – Más Allá del Velo", "godofwar": "IRA DEL ABISMO – El Dios de la Guerra", "aethelred": "AETHELRED – El Rey Imperecedero", "valen": "VALEN – La Bastión Dorada" },
-            "fr": { "oathbreaker": "THE OATHBREAKER SPHERE – LA SPHÈRE BRISE-SERMENTS",   "abyssal": "Borgne des Abysses", "zer0": "ZER0 – Le Virtuose Apex", "odaichi": "DAIKEN – Le Seigneur de l’Odachi", "equinox": "EQUINOX – Balance de Lumière et d’Ombre", "valkyria": "VALKYRIA – Déesse du Champ de Bataille", "arcanum": "ARCANUM – Arcaniste de l’Ancienne Langue", "marshal": "MARSHAL – L’Ordonnance de Fer", "magnetar": "MAGNETAR – Cœur Réacteur Magnétique", "kazuya": "KAZUYA – Lignée Ultra-Régénérante", "ryuou": "RYUOU – Le Roi Dragon Céleste", "sirmalakor": "SIR MALAKOR – Chevalier de la Citadelle", "chronovoid": "CHRONO VOID – Le Dévoreur du Temps", "axehunter": "AXE HUNTER – Chasseur Cuirassé", "grandmaster": "GRANDMASTER – Maître de l’Échiquier", "depressed": "LE DÉPRESSIF – Ombre Solitaire", "gambler": "GAMBLER – Le Joueur du Destin", "plasmaricochet": "PLASMA RICOCHET – L’Étoile Ricochet", "plague": "PLAGUE ALCHEMIST – L’Alchimiste de la Peste", "cursed": "LE MAUDIT – Serment d’Effroi", "reaper": "SOUL REAPER – Faucheur d’Âmes", "phantomfan": "PHANTOM FAN – Éventail du Vide", "timetraveler": "AEON – Voyageur du Temps", "cultists": "LES CULTISTES – Mains du Dieu", "pentas": "PENTAS – La Roue Quintuple", "voidexistence": "EXISTENCE DU VIDE – Au-delà du Voile", "godofwar": "COLÈRE DE L’ABYSSE – Le Dieu de la Guerre", "aethelred": "AETHELRED – Le Roi Immortel", "valen": "VALEN – Le Bastion d’Or" },
-            "de": { "oathbreaker": "THE OATHBREAKER SPHERE – DIE EIDBRECHER-KUGEL",   "abyssal": "Einäugiger des Abgrunds", "zer0": "ZER0 – Der Apex-Virtuose", "odaichi": "DAIKEN – Der Kriegsherr des Odachi", "equinox": "EQUINOX – Waage von Licht und Schatten", "valkyria": "VALKYRIA – Göttin des Schlachtfelds", "arcanum": "ARCANUM – Arkanist der Alten Sprache", "marshal": "MARSHAL – Das Eiserne Statut", "magnetar": "MAGNETAR – Magnetreaktor-Kern", "kazuya": "KAZUYA – Ultra-Regenerationsblutlinie", "ryuou": "RYUOU – Der Himmlische Drachenkönig", "sirmalakor": "SIR MALAKOR – Ritter der Zitadelle", "chronovoid": "CHRONO VOID – Der Zeitverschlinger", "axehunter": "AXE HUNTER – Gepanzerter Jäger", "grandmaster": "GRANDMASTER – Meister des Bretts", "depressed": "DER DEPRESSIVE – Einsamer Schatten", "gambler": "GAMBLER – Der Glücksspieler des Schicksals", "plasmaricochet": "PLASMA RICOCHET – Der Abpraller-Stern", "plague": "PLAGUE ALCHEMIST – Der Pestalchemist", "cursed": "DER VERFLUCHTE – Schwur des Schreckens", "reaper": "SOUL REAPER – Schnitter der Seelen", "phantomfan": "PHANTOM FAN – Fächer der Leere", "timetraveler": "AEON – Reisender der Zeit", "cultists": "DIE KULTISTEN – Hände des Gottes", "pentas": "PENTAS – Das Fünffache Rad", "voidexistence": "LEEREN-EXISTENZ – Jenseits des Schleiers", "godofwar": "ZORN DES ABGRUNDS – Der Kriegsgott", "aethelred": "AETHELRED – Der Unsterbliche König", "valen": "VALEN – Die Goldene Bastion" },
-            "pt": { "oathbreaker": "THE OATHBREAKER SPHERE – A ESFERA QUEBRA-JURAMENTOS",   "abyssal": "Cego do Abismo", "zer0": "ZER0 – O Virtuoso Apex", "odaichi": "DAIKEN – O Senhor do Odachi", "equinox": "EQUINOX – Balança de Luz e Sombra", "valkyria": "VALKYRIA – Deusa do Campo de Batalha", "arcanum": "ARCANUM – Arcanista da Língua Antiga", "marshal": "MARSHAL – A Ordenança de Ferro", "magnetar": "MAGNETAR – Núcleo Reator Magnético", "kazuya": "KAZUYA – Linhagem Ultra-Regenerativa", "ryuou": "RYUOU – O Rei Dragão Celestial", "sirmalakor": "SIR MALAKOR – Cavaleiro da Cidadela", "chronovoid": "CHRONO VOID – O Devorador do Tempo", "axehunter": "AXE HUNTER – Caçador Blindado", "grandmaster": "GRANDMASTER – Mestre do Tabuleiro", "depressed": "O DEPRIMIDO – Sombra Solitária", "gambler": "GAMBLER – O Jogador do Destino", "plasmaricochet": "PLASMA RICOCHET – Estrela Ricochete", "plague": "PLAGUE ALCHEMIST – O Alquimista da Peste", "cursed": "O AMALDIÇOADO – Juramento do Pavor", "reaper": "SOUL REAPER – Ceifador de Almas", "phantomfan": "PHANTOM FAN – Leque do Vazio", "timetraveler": "AEON – Viajante do Tempo", "cultists": "OS CULTISTAS – Mãos do Deus", "pentas": "PENTAS – A Roda Quíntupla", "voidexistence": "EXISTÊNCIA DO VAZIO – Além do Véu", "godofwar": "IRA DO ABISMO – O Deus da Guerra", "aethelred": "AETHELRED – O Rei Imortal", "valen": "VALEN – A Bastião Dourada" },
-            "ru": { "oathbreaker": "THE OATHBREAKER SPHERE – СФЕРА КЛЯТВОНАРУШИТЕЛЬ",   "abyssal": "Одноглазый Бездны", "zer0": "ZER0 – Апекс-виртуоз", "odaichi": "DAIKEN – Полководец Одачи", "equinox": "EQUINOX – Весы Света и Тьмы", "valkyria": "VALKYRIA – Богиня Поля Битвы", "arcanum": "ARCANUM – Арканист Древнего Слова", "marshal": "MARSHAL – Железный устав", "magnetar": "MAGNETAR – Магнитное ядро реактора", "kazuya": "KAZUYA – Ультрорегенерирующая кровь", "ryuou": "RYUOU – Небесный Король-Дракон", "sirmalakor": "SIR MALAKOR – Рыцарь Цитадели", "chronovoid": "CHRONO VOID – Пожиратель Времени", "axehunter": "AXE HUNTER – Бронированный Охотник", "grandmaster": "GRANDMASTER – Магистр Доски", "depressed": "ДЕПРЕССИВНЫЙ – Одинокая Тень", "gambler": "GAMBLER – Игрок Судьбы", "plasmaricochet": "PLASMA RICOCHET – Рикошетная Звезда", "plague": "PLAGUE ALCHEMIST – Алхимик Чумы", "cursed": "ПРОКЛЯТЫЙ – Обет Ужаса", "reaper": "SOUL REAPER – Жнец Душ", "phantomfan": "PHANTOM FAN – Веер Пустоты", "timetraveler": "AEON – Путник Времени", "cultists": "КУЛЬТИСТЫ – Длани Бога", "pentas": "PENTAS – Пятикратное Колесо", "voidexistence": "ПУСТОТНОЕ БЫТИЕ – За Гранью", "godofwar": "ГНЕВ БЕЗДНЫ – Бог Войны", "aethelred": "AETHELRED – Неумирающий Король", "valen": "VALEN – Золотой Бастион" },
-            "th": { "oathbreaker": "THE OATHBREAKER SPHERE – ทรงกลมนักทำลายคำสัตย์",   "abyssal": "ผู้มีตาข้างเดียวยามอเวจี", "zer0": "ZER0 – จอมอัจฉริยะสูงสุด", "odaichi": "DAIKEN – จอมทัพแห่งโอดาจิ", "equinox": "EQUINOX – ตราชั่งแสงและเงา", "valkyria": "VALKYRIA – เทพีสมรภูมิ", "arcanum": "ARCANUM – นักคาถาภาษาโบราณ", "marshal": "MARSHAL – กฎศึกเหล็ก", "magnetar": "MAGNETAR – แกนเตาปฏิกรณ์แม่เหล็ก", "kazuya": "KAZUYA – สายเลือดฟื้นฟูขั้นสูง", "ryuou": "RYUOU – ราชันมังกรนภา", "sirmalakor": "SIR MALAKOR – อัศวินป้อมปราการ", "chronovoid": "CHRONO VOID – ผู้กลืนกินกาลเวลา", "axehunter": "AXE HUNTER – นักล่าเกราะเหล็ก", "grandmaster": "GRANDMASTER – จอมยุทธ์กระดาน", "depressed": "ผู้หดหู่ – เงาเดียวดาย", "gambler": "GAMBLER – นักพนันชะตา", "plasmaricochet": "PLASMA RICOCHET – ดาวกระดอน", "plague": "PLAGUE ALCHEMIST – นักเล่นแร่แปรธาตุโรคระบาด", "cursed": "ผู้ถูกสาป – คำสาบานแห่งความหวาดกลัว", "reaper": "SOUL REAPER – ยมทูตเกี่ยววิญญาณ", "phantomfan": "PHANTOM FAN – พัดแห่งสุญญตา", "timetraveler": "AEON – ผู้เดินทางข้ามกาล", "cultists": "ลัทธินอกรีต – มือแห่งเทพ", "pentas": "PENTAS – วงล้อห้าแฉก", "voidexistence": "ภาวะสุญญตา – เหนือม่าน", "godofwar": "พยโกรธแห่งอเวจี – เทพสงคราม", "aethelred": "AETHELRED – ราชันอมตะ", "valen": "VALEN – ป้อมปราการทองคำ" },
-            "id": { "oathbreaker": "THE OATHBREAKER SPHERE – BOLA PEMECAH SUMPAH",   "abyssal": "Si Mata Satu Jurang", "zer0": "ZER0 – Sang Virtuoso Puncak", "odaichi": "DAIKEN – Panglima Odachi", "equinox": "EQUINOX – Neraca Cahaya dan Gelap", "valkyria": "VALKYRIA – Dewi Medan Perang", "arcanum": "ARCANUM – Arkannis Bahasa Kuno", "marshal": "MARSHAL – Titah Besi", "magnetar": "MAGNETAR – Inti Reaktor Magnetik", "kazuya": "KAZUYA – Garis Darah Ultra-Regenerasi", "ryuou": "RYUOU – Raja Naga Langit", "sirmalakor": "SIR MALAKOR – Ksatria Benteng", "chronovoid": "CHRONO VOID – Pelahap Waktu", "axehunter": "AXE HUNTER – Pemburu Zirah", "grandmaster": "GRANDMASTER – Guru Papan", "depressed": "SI TERPURUK – Bayangan Sunyi", "gambler": "GAMBLER – Penjudi Takdir", "plasmaricochet": "PLASMA RICOCHET – Bintang Pantul", "plague": "PLAGUE ALCHEMIST – Alkemis Wabah", "cursed": "SI TERKUTUK – Sumpah Kengerian", "reaper": "SOUL REAPER – Penuai Jiwa", "phantomfan": "PHANTOM FAN – Kipas Kehampaan", "timetraveler": "AEON – Pengelana Waktu", "cultists": "PARA KULTIS – Tangan Dewa", "pentas": "PENTAS – Roda Lima Sisi", "voidexistence": "KEBERADAAN HAMPA – Di Balik Tabir", "godofwar": "MURKA JURANG – Dewa Perang", "aethelred": "AETHELRED – Raja Abadi", "valen": "VALEN – Benteng Emas" },
-            "ar": { "oathbreaker": "THE OATHBREAKER SPHERE – كرة ناكثي العهد",   "abyssal": "أعور الهاوية", "zer0": "ZER0 – العبقري الأوحد", "odaichi": "DAIKEN – أمير سيف الأوداتشي", "equinox": "EQUINOX – ميزان النور والظلام", "valkyria": "VALKYRIA – إلهة ساحة المعركة", "arcanum": "ARCANUM – ساحر اللغة القديمة", "marshal": "MARSHAL – القانون الحديدي", "magnetar": "MAGNETAR – قلب المفاعل المغناطيسي", "kazuya": "KAZUYA – سلالة التجديد الفائق", "ryuou": "RYUOU – ملك التنين السماوي", "sirmalakor": "سير مالاكور – فارس القلعة", "chronovoid": "CHRONO VOID – ملتهم الزمن", "axehunter": "AXE HUNTER – الصياد المدرع", "grandmaster": "GRANDMASTER – سيد الرقعة", "depressed": "المكتئب – ظل وحيد", "gambler": "GAMBLER – مقامر القدر", "plasmaricochet": "PLASMA RICOCHET – نجم الارتداد", "plague": "PLAGUE ALCHEMIST – كيميائي الطاعون", "cursed": "الملعون – عهد الرعب", "reaper": "SOUL REAPER – حاصد الأرواح", "phantomfan": "PHANTOM FAN – مروحة العدم", "timetraveler": "AEON – مسافر الزمن", "cultists": "الطائفة – أيدي الإله", "pentas": "PENTAS – العجلة الخماسية", "voidexistence": "وجود العدم – خلف الحجاب", "godofwar": "غضب الهاوية – إله الحرب", "aethelred": "AETHELRED – الملك الخالد", "valen": "VALEN – الحصن الذهبي" },
+            "vi": { "caryon": "CARYON – Đầu Bếp Gia Vị", "oathbreaker": "THE OATHBREAKER SPHERE – QUẢ CẦU PHÁ THỀ",   "abyssal": "KẺ MỘT MẮT VỰC THẲM", "zer0": "ZER0 – Bậc Thầy Tối Thượng", "odaichi": "DAIKEN – LÃNH CHÚA CỦA ODACHI", "equinox": "EQUINOX – CÁN CÂN QUANG ÁM", "valkyria": "VALKYRIA – NỮ THẦN CHIẾN TRƯỜNG", "arcanum": "ARCANUM – HUYỀN PHÁP SƯ CỔ NGỮ", "marshal": "MARSHAL – THIẾT QUÂN LUẬT", "magnetar": "MAGNETAR – LÕI PHẢN ỨNG TỪ", "kazuya": "KAZUYA – HUYẾT MẠCH SIÊU TÁI TẠO", "ryuou": "RYUOU – THIÊN LONG BÁ VƯƠNG", "sirmalakor": "SIR MALAKOR – HIỆP SĨ THÀNH TRÌ", "chronovoid": "CHRONO VOID – KẺ NUỐT THỜI GIAN", "axehunter": "AXE HUNTER – THỢ SĂN SẮT THÉP", "grandmaster": "GRANDMASTER – BẬC THẦY CỜ ĐẠO", "depressed": "KẺ TRẦM CẢM – BÓNG TỐI CÔ ĐƠN", "gambler": "GAMBLER – CON BẠC VÔ ĐỊNH", "plasmaricochet": "PLASMA RICOCHET – ĐẠN LỬA NẢY", "plague": "PLAGUE ALCHEMIST – NHÀ GIẢ KIM DỊCH HẠCH", "cursed": "KẺ BỊ NGUYỀN – LỜI THỀ ĐEN TỐI", "reaper": "SOUL REAPER – TỬ THẦN GẶT LINH HỒN", "phantomfan": "PHANTOM FAN – QUẠT BÓNG THỜI KHÔNG", "timetraveler": "AEON – NGƯỜI ĐI XUYÊN THỜI GIAN", "cultists": "GIÁO PHÁI CUỒNG TÍN – TAY SAI CỦA THẦN", "pentas": "PENTAS – NGŨ GIÁC LUÂN HỒI", "voidexistence": "HƯ VÔ TỒN TẠI – KẺ NGOÀI CÕI", "godofwar": "CHIẾN THẦN – WRATH OF ABYSS", "aethelred": "AETHELRED – QUỐC VƯƠNG BẤT DIỆT", "valen": "VALEN – THÀNH TRÌ GIẢ KIM" },
+            "en": { "caryon": "CARYON – The Spice Chef", "oathbreaker": "THE OATHBREAKER SPHERE – THE OATHBREAKING SPHERE",   "abyssal": "ABYSSAL ONE-EYED", "zer0": "ZER0 – The Apex Virtuoso", "odaichi": "DAIKEN – THE WARLORD OF THE ODACHI", "equinox": "EQUINOX – Scales of Light and Dark", "valkyria": "VALKYRIA – Goddess of the Battlefield", "arcanum": "ARCANUM – Arcanist of the Old Tongue", "marshal": "MARSHAL – The Iron Ordinance", "magnetar": "MAGNETAR – Magnetic Reactor Core", "kazuya": "KAZUYA – Ultra-Regen Bloodline", "ryuou": "RYUOU – The Heavenly Dragon King", "sirmalakor": "SIR MALAKOR – Knight of the Citadel", "chronovoid": "CHRONO VOID – The Devourer of Time", "axehunter": "AXE HUNTER – Ironclad Hunter", "grandmaster": "GRANDMASTER – Master of the Board", "depressed": "THE DEPRESSED ONE – Lonely Shadow", "gambler": "GAMBLER – The Dice of Fate", "plasmaricochet": "PLASMA RICOCHET – The Bouncing Star", "plague": "PLAGUE ALCHEMIST – The Poison Sage", "cursed": "THE CURSED ONE – Oath of Dread", "reaper": "SOUL REAPER – Harvester of Souls", "phantomfan": "PHANTOM FAN – Fan of the Void", "timetraveler": "AEON – Walker of Eras", "cultists": "THE CULTISTS – Hands of the God", "pentas": "PENTAS – The Fivefold Wheel", "voidexistence": "VOID EXISTENCE – Beyond the Veil", "godofwar": "WRATH OF ABYSS – The War God", "aethelred": "AETHELRED – The Undying King", "valen": "VALEN – The Golden Bastion" },
+            "ja": { "caryon": "CARYON – 香辛料の料理長", "oathbreaker": "THE OATHBREAKER SPHERE – 誓約破りの球体",   "abyssal": "深淵の隻眼", "zer0": "ZER0 – 極致の巨匠", "odaichi": "DAIKEN – 野太刀の軍閥", "equinox": "EQUINOX – 光闇の天秤", "valkyria": "VALKYRIA – 戦場の女神", "arcanum": "ARCANUM – 古語の秘術師", "marshal": "MARSHAL – 鉄の軍律", "magnetar": "MAGNETAR – 磁気反応炉心", "kazuya": "KAZUYA – 超再生の血脈", "ryuou": "RYUOU – 九天の龍王", "sirmalakor": "SIR MALAKOR – 城塞の騎士", "chronovoid": "CHRONO VOID – 時の虚無", "axehunter": "AXE HUNTER – 鉄騎の狩人", "grandmaster": "GRANDMASTER – 盤上の宗師", "depressed": "うつ病者 – 孤独の影", "gambler": "GAMBLER – 運命の賭博師", "plasmaricochet": "PLASMA RICOCHET – 跳弾の星", "plague": "PLAGUE ALCHEMIST – 疫病の錬金術師", "cursed": "呪われし者 – 戦慄の誓い", "reaper": "SOUL REAPER – 魂を刈る死神", "phantomfan": "PHANTOM FAN – 虚空の扇", "timetraveler": "AEON – 時空の旅人", "cultists": "狂信教団 – 神の使徒", "pentas": "PENTAS – 五芒の輪", "voidexistence": "虚無存在 – 界の外", "godofwar": "深淵の怒り – 戦神", "aethelred": "AETHELRED – 不滅の王", "valen": "VALEN – 黄金の要塞" },
+            "ko": { "caryon": "CARYON – 향신료 요리장", "oathbreaker": "THE OATHBREAKER SPHERE – 서약을 깨는 구",   "abyssal": "심연의 외눈", "zer0": "ZER0 – 극치의 거장", "odaichi": "DAIKEN – 오타치의 군벌", "equinox": "EQUINOX – 빛과 어둠의 저울", "valkyria": "VALKYRIA – 전장의 여신", "arcanum": "ARCANUM – 고어의 비술사", "marshal": "MARSHAL – 철의 군율", "magnetar": "MAGNETAR – 자기 반응로 코어", "kazuya": "KAZUYA – 초재생 혈통", "ryuou": "RYUOU – 천룡패왕", "sirmalakor": "SIR MALAKOR – 성채의 기사", "chronovoid": "CHRONO VOID – 시간의 공허", "axehunter": "AXE HUNTER – 철기 사냥꾼", "grandmaster": "GRANDMASTER – 반상의 대가", "depressed": "우울한 자 – 고독의 그림자", "gambler": "GAMBLER – 운명의 도박사", "plasmaricochet": "PLASMA RICOCHET – 도탄의 별", "plague": "PLAGUE ALCHEMIST – 역병 연금술사", "cursed": "저주받은 자 – 공포의 맹세", "reaper": "SOUL REAPER – 영혼을 거두는 사신", "phantomfan": "PHANTOM FAN – 공허의 부채", "timetraveler": "AEON – 시간의 여행자", "cultists": "광신도단 – 신의 사도", "pentas": "PENTAS – 오각의 수레바퀴", "voidexistence": "공허 존재 – 경계 밖", "godofwar": "심연의 분노 – 전쟁신", "aethelred": "AETHELRED – 불멸의 왕", "valen": "VALEN – 황금의 성채" },
+            "zh": { "caryon": "CARYON – 香料主厨", "oathbreaker": "THE OATHBREAKER SPHERE – 破誓之球",   "abyssal": "深渊独眼", "zer0": "ZER0 – 至极名家", "odaichi": "DAIKEN – 野太刀军阀", "equinox": "EQUINOX – 光暗之秤", "valkyria": "VALKYRIA – 战场女神", "arcanum": "ARCANUM – 古语秘法师", "marshal": "MARSHAL – 铁血军律", "magnetar": "MAGNETAR – 磁反应堆核心", "kazuya": "KAZUYA – 超再生血脉", "ryuou": "RYUOU – 天龙霸王", "sirmalakor": "SIR MALAKOR – 城塞骑士", "chronovoid": "CHRONO VOID – 时间虚空", "axehunter": "AXE HUNTER – 铁骑猎手", "grandmaster": "GRANDMASTER – 棋盘宗师", "depressed": "抑郁者 – 孤独之影", "gambler": "GAMBLER – 命运赌徒", "plasmaricochet": "PLASMA RICOCHET – 跳弹之星", "plague": "PLAGUE ALCHEMIST – 瘟疫炼金师", "cursed": "被诅咒者 – 恐惧之誓", "reaper": "SOUL REAPER – 收割灵魂的死神", "phantomfan": "PHANTOM FAN – 虚空之扇", "timetraveler": "AEON – 时空旅人", "cultists": "狂信教团 – 神之使徒", "pentas": "PENTAS – 五芒之轮", "voidexistence": "虚空存在 – 界外之影", "godofwar": "深渊之怒 – 战神", "aethelred": "AETHELRED – 不灭之王", "valen": "VALEN – 黄金壁垒" },
+            "es": { "caryon": "CARYON – El Chef de Especias", "oathbreaker": "THE OATHBREAKER SPHERE – LA ESFERA ROMPEJURAMENTOS",   "abyssal": "Tuerto del Abismo", "zer0": "ZER0 – El Virtuoso Apex", "odaichi": "DAIKEN – El Caudillo del Odachi", "equinox": "EQUINOX – Balanza de Luz y Sombra", "valkyria": "VALKYRIA – Diosa del Campo de Batalla", "arcanum": "ARCANUM – Arcanista de la Lengua Antigua", "marshal": "MARSHAL – La Ordenanza de Hierro", "magnetar": "MAGNETAR – Núcleo Reactor Magnético", "kazuya": "KAZUYA – Linaje de Ultrarregeneración", "ryuou": "RYUOU – El Rey Dragón Celestial", "sirmalakor": "SIR MALAKOR – Caballero de la Ciudadela", "chronovoid": "CHRONO VOID – El Devorador del Tiempo", "axehunter": "AXE HUNTER – Cazador Acorazado", "grandmaster": "GRANDMASTER – Maestro del Tablero", "depressed": "EL DEPRIMIDO – Sombra Solitaria", "gambler": "GAMBLER – El Tahúr del Destino", "plasmaricochet": "PLASMA RICOCHET – Estrella Rebote", "plague": "PLAGUE ALCHEMIST – El Alquimista de la Peste", "cursed": "EL MALDITO – Juramento de Terror", "reaper": "SOUL REAPER – Segador de Almas", "phantomfan": "PHANTOM FAN – Abanico del Vacío", "timetraveler": "AEON – Viajero del Tiempo", "cultists": "LOS CULTISTAS – Manos del Dios", "pentas": "PENTAS – La Rueda Quíntuple", "voidexistence": "EXISTENCIA DEL VACÍO – Más Allá del Velo", "godofwar": "IRA DEL ABISMO – El Dios de la Guerra", "aethelred": "AETHELRED – El Rey Imperecedero", "valen": "VALEN – La Bastión Dorada" },
+            "fr": { "caryon": "CARYON – Le Chef des Épices", "oathbreaker": "THE OATHBREAKER SPHERE – LA SPHÈRE BRISE-SERMENTS",   "abyssal": "Borgne des Abysses", "zer0": "ZER0 – Le Virtuose Apex", "odaichi": "DAIKEN – Le Seigneur de l’Odachi", "equinox": "EQUINOX – Balance de Lumière et d’Ombre", "valkyria": "VALKYRIA – Déesse du Champ de Bataille", "arcanum": "ARCANUM – Arcaniste de l’Ancienne Langue", "marshal": "MARSHAL – L’Ordonnance de Fer", "magnetar": "MAGNETAR – Cœur Réacteur Magnétique", "kazuya": "KAZUYA – Lignée Ultra-Régénérante", "ryuou": "RYUOU – Le Roi Dragon Céleste", "sirmalakor": "SIR MALAKOR – Chevalier de la Citadelle", "chronovoid": "CHRONO VOID – Le Dévoreur du Temps", "axehunter": "AXE HUNTER – Chasseur Cuirassé", "grandmaster": "GRANDMASTER – Maître de l’Échiquier", "depressed": "LE DÉPRESSIF – Ombre Solitaire", "gambler": "GAMBLER – Le Joueur du Destin", "plasmaricochet": "PLASMA RICOCHET – L’Étoile Ricochet", "plague": "PLAGUE ALCHEMIST – L’Alchimiste de la Peste", "cursed": "LE MAUDIT – Serment d’Effroi", "reaper": "SOUL REAPER – Faucheur d’Âmes", "phantomfan": "PHANTOM FAN – Éventail du Vide", "timetraveler": "AEON – Voyageur du Temps", "cultists": "LES CULTISTES – Mains du Dieu", "pentas": "PENTAS – La Roue Quintuple", "voidexistence": "EXISTENCE DU VIDE – Au-delà du Voile", "godofwar": "COLÈRE DE L’ABYSSE – Le Dieu de la Guerre", "aethelred": "AETHELRED – Le Roi Immortel", "valen": "VALEN – Le Bastion d’Or" },
+            "de": { "caryon": "CARYON – Der Gewürzkoch", "oathbreaker": "THE OATHBREAKER SPHERE – DIE EIDBRECHER-KUGEL",   "abyssal": "Einäugiger des Abgrunds", "zer0": "ZER0 – Der Apex-Virtuose", "odaichi": "DAIKEN – Der Kriegsherr des Odachi", "equinox": "EQUINOX – Waage von Licht und Schatten", "valkyria": "VALKYRIA – Göttin des Schlachtfelds", "arcanum": "ARCANUM – Arkanist der Alten Sprache", "marshal": "MARSHAL – Das Eiserne Statut", "magnetar": "MAGNETAR – Magnetreaktor-Kern", "kazuya": "KAZUYA – Ultra-Regenerationsblutlinie", "ryuou": "RYUOU – Der Himmlische Drachenkönig", "sirmalakor": "SIR MALAKOR – Ritter der Zitadelle", "chronovoid": "CHRONO VOID – Der Zeitverschlinger", "axehunter": "AXE HUNTER – Gepanzerter Jäger", "grandmaster": "GRANDMASTER – Meister des Bretts", "depressed": "DER DEPRESSIVE – Einsamer Schatten", "gambler": "GAMBLER – Der Glücksspieler des Schicksals", "plasmaricochet": "PLASMA RICOCHET – Der Abpraller-Stern", "plague": "PLAGUE ALCHEMIST – Der Pestalchemist", "cursed": "DER VERFLUCHTE – Schwur des Schreckens", "reaper": "SOUL REAPER – Schnitter der Seelen", "phantomfan": "PHANTOM FAN – Fächer der Leere", "timetraveler": "AEON – Reisender der Zeit", "cultists": "DIE KULTISTEN – Hände des Gottes", "pentas": "PENTAS – Das Fünffache Rad", "voidexistence": "LEEREN-EXISTENZ – Jenseits des Schleiers", "godofwar": "ZORN DES ABGRUNDS – Der Kriegsgott", "aethelred": "AETHELRED – Der Unsterbliche König", "valen": "VALEN – Die Goldene Bastion" },
+            "pt": { "caryon": "CARYON – O Chef de Especiarias", "oathbreaker": "THE OATHBREAKER SPHERE – A ESFERA QUEBRA-JURAMENTOS",   "abyssal": "Cego do Abismo", "zer0": "ZER0 – O Virtuoso Apex", "odaichi": "DAIKEN – O Senhor do Odachi", "equinox": "EQUINOX – Balança de Luz e Sombra", "valkyria": "VALKYRIA – Deusa do Campo de Batalha", "arcanum": "ARCANUM – Arcanista da Língua Antiga", "marshal": "MARSHAL – A Ordenança de Ferro", "magnetar": "MAGNETAR – Núcleo Reator Magnético", "kazuya": "KAZUYA – Linhagem Ultra-Regenerativa", "ryuou": "RYUOU – O Rei Dragão Celestial", "sirmalakor": "SIR MALAKOR – Cavaleiro da Cidadela", "chronovoid": "CHRONO VOID – O Devorador do Tempo", "axehunter": "AXE HUNTER – Caçador Blindado", "grandmaster": "GRANDMASTER – Mestre do Tabuleiro", "depressed": "O DEPRIMIDO – Sombra Solitária", "gambler": "GAMBLER – O Jogador do Destino", "plasmaricochet": "PLASMA RICOCHET – Estrela Ricochete", "plague": "PLAGUE ALCHEMIST – O Alquimista da Peste", "cursed": "O AMALDIÇOADO – Juramento do Pavor", "reaper": "SOUL REAPER – Ceifador de Almas", "phantomfan": "PHANTOM FAN – Leque do Vazio", "timetraveler": "AEON – Viajante do Tempo", "cultists": "OS CULTISTAS – Mãos do Deus", "pentas": "PENTAS – A Roda Quíntupla", "voidexistence": "EXISTÊNCIA DO VAZIO – Além do Véu", "godofwar": "IRA DO ABISMO – O Deus da Guerra", "aethelred": "AETHELRED – O Rei Imortal", "valen": "VALEN – A Bastião Dourada" },
+            "ru": { "caryon": "CARYON – Шеф-повар специй", "oathbreaker": "THE OATHBREAKER SPHERE – СФЕРА КЛЯТВОНАРУШИТЕЛЬ",   "abyssal": "Одноглазый Бездны", "zer0": "ZER0 – Апекс-виртуоз", "odaichi": "DAIKEN – Полководец Одачи", "equinox": "EQUINOX – Весы Света и Тьмы", "valkyria": "VALKYRIA – Богиня Поля Битвы", "arcanum": "ARCANUM – Арканист Древнего Слова", "marshal": "MARSHAL – Железный устав", "magnetar": "MAGNETAR – Магнитное ядро реактора", "kazuya": "KAZUYA – Ультрорегенерирующая кровь", "ryuou": "RYUOU – Небесный Король-Дракон", "sirmalakor": "SIR MALAKOR – Рыцарь Цитадели", "chronovoid": "CHRONO VOID – Пожиратель Времени", "axehunter": "AXE HUNTER – Бронированный Охотник", "grandmaster": "GRANDMASTER – Магистр Доски", "depressed": "ДЕПРЕССИВНЫЙ – Одинокая Тень", "gambler": "GAMBLER – Игрок Судьбы", "plasmaricochet": "PLASMA RICOCHET – Рикошетная Звезда", "plague": "PLAGUE ALCHEMIST – Алхимик Чумы", "cursed": "ПРОКЛЯТЫЙ – Обет Ужаса", "reaper": "SOUL REAPER – Жнец Душ", "phantomfan": "PHANTOM FAN – Веер Пустоты", "timetraveler": "AEON – Путник Времени", "cultists": "КУЛЬТИСТЫ – Длани Бога", "pentas": "PENTAS – Пятикратное Колесо", "voidexistence": "ПУСТОТНОЕ БЫТИЕ – За Гранью", "godofwar": "ГНЕВ БЕЗДНЫ – Бог Войны", "aethelred": "AETHELRED – Неумирающий Король", "valen": "VALEN – Золотой Бастион" },
+            "th": { "caryon": "CARYON – เช็ฟเครื่องต็ส", "oathbreaker": "THE OATHBREAKER SPHERE – ทรงกลมนักทำลายคำสัตย์",   "abyssal": "ผู้มีตาข้างเดียวยามอเวจี", "zer0": "ZER0 – จอมอัจฉริยะสูงสุด", "odaichi": "DAIKEN – จอมทัพแห่งโอดาจิ", "equinox": "EQUINOX – ตราชั่งแสงและเงา", "valkyria": "VALKYRIA – เทพีสมรภูมิ", "arcanum": "ARCANUM – นักคาถาภาษาโบราณ", "marshal": "MARSHAL – กฎศึกเหล็ก", "magnetar": "MAGNETAR – แกนเตาปฏิกรณ์แม่เหล็ก", "kazuya": "KAZUYA – สายเลือดฟื้นฟูขั้นสูง", "ryuou": "RYUOU – ราชันมังกรนภา", "sirmalakor": "SIR MALAKOR – อัศวินป้อมปราการ", "chronovoid": "CHRONO VOID – ผู้กลืนกินกาลเวลา", "axehunter": "AXE HUNTER – นักล่าเกราะเหล็ก", "grandmaster": "GRANDMASTER – จอมยุทธ์กระดาน", "depressed": "ผู้หดหู่ – เงาเดียวดาย", "gambler": "GAMBLER – นักพนันชะตา", "plasmaricochet": "PLASMA RICOCHET – ดาวกระดอน", "plague": "PLAGUE ALCHEMIST – นักเล่นแร่แปรธาตุโรคระบาด", "cursed": "ผู้ถูกสาป – คำสาบานแห่งความหวาดกลัว", "reaper": "SOUL REAPER – ยมทูตเกี่ยววิญญาณ", "phantomfan": "PHANTOM FAN – พัดแห่งสุญญตา", "timetraveler": "AEON – ผู้เดินทางข้ามกาล", "cultists": "ลัทธินอกรีต – มือแห่งเทพ", "pentas": "PENTAS – วงล้อห้าแฉก", "voidexistence": "ภาวะสุญญตา – เหนือม่าน", "godofwar": "พยโกรธแห่งอเวจี – เทพสงคราม", "aethelred": "AETHELRED – ราชันอมตะ", "valen": "VALEN – ป้อมปราการทองคำ" },
+            "id": { "caryon": "CARYON – Ahli Rempah", "oathbreaker": "THE OATHBREAKER SPHERE – BOLA PEMECAH SUMPAH",   "abyssal": "Si Mata Satu Jurang", "zer0": "ZER0 – Sang Virtuoso Puncak", "odaichi": "DAIKEN – Panglima Odachi", "equinox": "EQUINOX – Neraca Cahaya dan Gelap", "valkyria": "VALKYRIA – Dewi Medan Perang", "arcanum": "ARCANUM – Arkannis Bahasa Kuno", "marshal": "MARSHAL – Titah Besi", "magnetar": "MAGNETAR – Inti Reaktor Magnetik", "kazuya": "KAZUYA – Garis Darah Ultra-Regenerasi", "ryuou": "RYUOU – Raja Naga Langit", "sirmalakor": "SIR MALAKOR – Ksatria Benteng", "chronovoid": "CHRONO VOID – Pelahap Waktu", "axehunter": "AXE HUNTER – Pemburu Zirah", "grandmaster": "GRANDMASTER – Guru Papan", "depressed": "SI TERPURUK – Bayangan Sunyi", "gambler": "GAMBLER – Penjudi Takdir", "plasmaricochet": "PLASMA RICOCHET – Bintang Pantul", "plague": "PLAGUE ALCHEMIST – Alkemis Wabah", "cursed": "SI TERKUTUK – Sumpah Kengerian", "reaper": "SOUL REAPER – Penuai Jiwa", "phantomfan": "PHANTOM FAN – Kipas Kehampaan", "timetraveler": "AEON – Pengelana Waktu", "cultists": "PARA KULTIS – Tangan Dewa", "pentas": "PENTAS – Roda Lima Sisi", "voidexistence": "KEBERADAAN HAMPA – Di Balik Tabir", "godofwar": "MURKA JURANG – Dewa Perang", "aethelred": "AETHELRED – Raja Abadi", "valen": "VALEN – Benteng Emas" },
+            "ar": { "caryon": "CARYON – طاهي البهارات", "oathbreaker": "THE OATHBREAKER SPHERE – كرة ناكثي العهد",   "abyssal": "أعور الهاوية", "zer0": "ZER0 – العبقري الأوحد", "odaichi": "DAIKEN – أمير سيف الأوداتشي", "equinox": "EQUINOX – ميزان النور والظلام", "valkyria": "VALKYRIA – إلهة ساحة المعركة", "arcanum": "ARCANUM – ساحر اللغة القديمة", "marshal": "MARSHAL – القانون الحديدي", "magnetar": "MAGNETAR – قلب المفاعل المغناطيسي", "kazuya": "KAZUYA – سلالة التجديد الفائق", "ryuou": "RYUOU – ملك التنين السماوي", "sirmalakor": "سير مالاكور – فارس القلعة", "chronovoid": "CHRONO VOID – ملتهم الزمن", "axehunter": "AXE HUNTER – الصياد المدرع", "grandmaster": "GRANDMASTER – سيد الرقعة", "depressed": "المكتئب – ظل وحيد", "gambler": "GAMBLER – مقامر القدر", "plasmaricochet": "PLASMA RICOCHET – نجم الارتداد", "plague": "PLAGUE ALCHEMIST – كيميائي الطاعون", "cursed": "الملعون – عهد الرعب", "reaper": "SOUL REAPER – حاصد الأرواح", "phantomfan": "PHANTOM FAN – مروحة العدم", "timetraveler": "AEON – مسافر الزمن", "cultists": "الطائفة – أيدي الإله", "pentas": "PENTAS – العجلة الخماسية", "voidexistence": "وجود العدم – خلف الحجاب", "godofwar": "غضب الهاوية – إله الحرب", "aethelred": "AETHELRED – الملك الخالد", "valen": "VALEN – الحصن الذهبي" },
         };
         // 🌐 [R8Q-260] I18N_SKINNAME_260 — 13 ngôn ngữ cho các chuỗi còn sót trong ảnh chụp người chơi
         window.I18N_SKINNAME_260 = {
@@ -115989,6 +117093,7 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
         // I18N_BALLNAME_260 13 ngôn ngữ + nguồn Việt), và MỌI nguồn tên đi qua
         // npaApplyName405 nên không còn chữ Việt lọt sang ngôn ngữ khác.
         const NPA_BALL_TITLE_405 = {
+            "caryon": {h:["CARYON", "CARYON", "CARYON", "CARYON", "CARYON", "CARYON", "CARYON", "CARYON", "CARYON", "CARYON", "CARYON", "CARYON", "CARYON"],t:["Đầu Bếp Gia Vị", "The Spice Chef", "香辛料の料理長", "향신료 요리장", "香料主厨", "El Chef de Especias", "Le Chef des Épices", "Der Gewürzkoch", "O Chef de Especiarias", "Шеф-повар специй", "เช็ฟเครื่องต็ส", "Ahli Rempah", "طاهي البهارات"]},   // 🌶️ [R8Q-438] danh hiệu dỌh 13 ngôn ngữ
             "abyssal": {h:["K\u1eba M\u1ed8T M\u1eaeT V\u1ef0C TH\u1eb2M", "ABYSSAL ONE-EYED", "ABYSSAL ONE-EYED", "ABYSSAL ONE-EYED", "ABYSSAL ONE-EYED", "ABYSSAL ONE-EYED", "ABYSSAL ONE-EYED", "ABYSSAL ONE-EYED", "ABYSSAL ONE-EYED", "ABYSSAL ONE-EYED", "ABYSSAL ONE-EYED", "ABYSSAL ONE-EYED", "ABYSSAL ONE-EYED"],t:["\u00c1NH NH\u00ccN V\u1ef0C TH\u1eb2M", "Sovereign Gaze of the Abyss", "\u6df1\u6df5\u306e\u5358\u773c", "\uc2ec\uc5f0\uc758 \ub2e8\uc548", "\u6df1\u6e0a\u51dd\u89c6", "Mirada del Abismo", "Regard des Abysses", "Blick der Tiefe", "Olhar do Abismo", "\u0412\u0437\u0433\u043b\u044f\u0434 \u0411\u0435\u0437\u0434\u043d\u044b", "\u0e08\u0e31\u0e01\u0e29\u0e38\u0e41\u0e2b\u0e48\u0e07\u0e2d\u0e40\u0e27\u0e08\u0e35", "Tatapan Jurang", "\u0646\u0638\u0631\u0629 \u0627\u0644\u0647\u0627\u0648\u064a\u0629"]},
             "aethelred": {h:["AETHELRED", "AETHELRED", "AETHELRED", "AETHELRED", "AETHELRED", "AETHELRED", "AETHELRED", "AETHELRED", "AETHELRED", "AETHELRED", "AETHELRED", "AETHELRED", "AETHELRED"],t:["QU\u1ed0C V\u01af\u01a0NG B\u1ea4T DI\u1ec6T", "The Undying King", "\u4e0d\u6ec5\u306e\u738b", "\ubd88\uba78\uc758 \uc655", "\u4e0d\u706d\u4e4b\u738b", "El Rey Imperecedero", "Le Roi Immortel", "Der Unsterbliche K\u00f6nig", "O Rei Imortal", "\u041d\u0435\u0443\u043c\u0438\u0440\u0430\u044e\u0449\u0438\u0439 \u041a\u043e\u0440\u043e\u043b\u044c", "\u0e23\u0e32\u0e0a\u0e31\u0e19\u0e2d\u0e21\u0e15\u0e30", "Raja Abadi", "\u0627\u0644\u0645\u0644\u0643 \u0627\u0644\u062e\u0627\u0644\u062f"]},
             "arcanum": {h:["ARCANUM", "ARCANUM", "ARCANUM", "ARCANUM", "ARCANUM", "ARCANUM", "ARCANUM", "ARCANUM", "ARCANUM", "ARCANUM", "ARCANUM", "ARCANUM", "ARCANUM"],t:["HUY\u1ec0N PH\u00c1P S\u01af C\u1ed4 NG\u1eee", "Arcanist of the Old Tongue", "\u53e4\u8a9e\u306e\u79d8\u8853\u5e2b", "\uace0\uc5b4\uc758 \ube44\uc220\uc0ac", "\u53e4\u8bed\u79d8\u6cd5\u5e08", "Arcanista de la Lengua Antigua", "Arcaniste de l\u2019Ancienne Langue", "Arkanist der Alten Sprache", "Arcanista da L\u00edngua Antiga", "\u0410\u0440\u043a\u0430\u043d\u0438\u0441\u0442 \u0414\u0440\u0435\u0432\u043d\u0435\u0433\u043e \u0421\u043b\u043e\u0432\u0430", "\u0e19\u0e31\u0e01\u0e04\u0e32\u0e16\u0e32\u0e20\u0e32\u0e29\u0e32\u0e42\u0e1a\u0e23\u0e32\u0e13", "Arkannis Bahasa Kuno", "\u0633\u0627\u062d\u0631 \u0627\u0644\u0644\u063a\u0629 \u0627\u0644\u0642\u062f\u064a\u0645\u0629"]},
@@ -119936,7 +121041,7 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
             }
         }
         function equipmentMoveSpeedFactor(ball) {
-            return (ball && ball._eqHermesLevel ? 1+[0.10,0.16,0.22,0.30][ball._eqHermesLevel-1] : 1) * (ball && ball._eqKineticSpeedTimer>0 ? 1+(ball._eqKineticSpeedPct||0) : 1) * (ball && ball._eqRicochetLevel && ball._eqRicochetSpeedTimer>0 ? 1+[0.15,0.22,0.30,0.42][ball._eqRicochetLevel-1] : 1) * (ball && ball._eqAssassinSpeedTimer>0 ? 1.2 : 1) * (ball && typeof ball._purgSpeedMul === 'number' && ball._purgSpeedMul > 0 ? ball._purgSpeedMul : 1) * (ball && ball._purgSlowT > 0 ? 1 - (ball._purgSlowPct || 0.3) : 1) * (ball && ball._purgRootT > 0 ? 0.02 : 1);   // ⚔️ [R8Q-145b] r1 aw + r7 aw
+            return (ball && ball._eqHermesLevel ? 1+[0.10,0.16,0.22,0.30][ball._eqHermesLevel-1] : 1) * (ball && ball._eqKineticSpeedTimer>0 ? 1+(ball._eqKineticSpeedPct||0) : 1) * (ball && ball._eqRicochetLevel && ball._eqRicochetSpeedTimer>0 ? 1+[0.15,0.22,0.30,0.42][ball._eqRicochetLevel-1] : 1) * (ball && ball._eqAssassinSpeedTimer>0 ? 1.2 : 1) * (ball && typeof ball._purgSpeedMul === 'number' && ball._purgSpeedMul > 0 ? ball._purgSpeedMul : 1) * (ball && ball._purgSlowT > 0 ? 1 - (ball._purgSlowPct || 0.3) : 1) * (ball && ball._purgRootT > 0 ? 0.02 : 1) * ((ball && (Number(ball._cyHasteUntil) || 0) > caryonNow438()) ? 1 + (Number(ball._cyHasteMul) || 0) : 1)   // ⚔️ [R8Q-145b] r1 aw + r7 aw
         }
         // ⚖️ [EQUINOX] how much of a shove the body actually takes
         function _eqxKnockFactor(ball) {
@@ -119948,7 +121053,7 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
         function equipmentKnockbackFactor(ball) {
             // 🚜 [R8Q-166] chốt tổng: kênh ctrlKnock của xe bị vô hiệu mỗi khung (xem Ball.update)
             if (ball && (ball.msTankT || 0) > 0) return 0;   // ⭐ [R8Q-161] xe tăng: giảm 100% quãng bị đẩy lùi
-            return (ball && ball._eqGravityLevel ? 1-[0.20,0.35,0.50,0.75][ball._eqGravityLevel-1] : 1) * (ball && typeof ball._purgKnockMul === 'number' && ball._purgKnockMul > 0 ? ball._purgKnockMul : 1);   // ⚔️ [R8Q-145b] r1 + c3
+            return (ball && ball._eqGravityLevel ? 1-[0.20,0.35,0.50,0.75][ball._eqGravityLevel-1] : 1) * (ball && typeof ball._purgKnockMul === 'number' && ball._purgKnockMul > 0 ? ball._purgKnockMul : 1) * ((ball && (Number(ball._cyResistUntil) || 0) > caryonNow438()) ? CARYON.K1_RESIST_MUL : 1);   // ⚔️ [R8Q-145b] r1 + c3
         }
         function equipmentArmorBreakFactor(target,attacker) {
             let f = target && target._eqArmorBreakTimer>0 && target._eqArmorBreakOwner===attacker ? 1-(target._eqArmorBreakPct||0) : 1;
@@ -120860,6 +121965,7 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
             else if(ball.isMarshal) keys=['msK1Cd','msK2Cd','msK3Cd','msK4Cd','msK5Cd'];   // ⭐ [R8Q-156] 4 đồng hồ
             else if(ball.isGigaMonk) keys=['gmK2Cd','gmK3Cd','gmK4Cd'];   // 💪 [R8Q-364]
             else if(ball.isSaya) keys=['sayK1Cd','sayK2Cd','sayK3Cd','sayK4Cd'];   // 🌸 [R8Q-384]
+            else if(ball.isCaryon) keys=['cyK1Cd','cyK2Cd','cyK3Cd','cyK4Cd'];   // 🌶️ [R8Q-438]
             for(const key of keys) if(Number.isFinite(ball[key]) && ball[key]>0) ball[key]=Math.max(0,ball[key]-reduction);
             if(ball.isAxeHunter && ball.falcon && ball.falcon.dashCooldown>0) ball.falcon.dashCooldown=Math.max(0,ball.falcon.dashCooldown-reduction);
             if(ball.isAxeHunter && ball._manualBowAt && _simNowMs()-ball._manualBowAt<1100) ball._manualBowAt-=reduction*1000;
@@ -121006,7 +122112,7 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
             // ⚜️ [R8Q-428] T71-4: TRAN CDR 1,2s → 0,8s; các bậc thấp giảm THEO TY LE (x2/3)
             //    de giu nguyen duong thang 1 : 1,5 : 2 : 3 cua bom cap. Do that truoc khi vá:
             //    Lv1..4 = 0.400/0.600/0.800/1.200s (crit = mot nua). Nay 0.27/0.40/0.53/0.80s.
-            const reduction=[0.27,0.4,0.53,0.8][attacker._eqChronoScytheLevel-1] * (critical ? (attacker.isSaya ? 2 : 0.5) : 1);   // 🌸 SAYA crit ×2
+            const reduction=[0.27,0.4,0.53,0.8][attacker._eqChronoScytheLevel-1] * (critical ? ((attacker.isSaya || attacker.isCaryon) ? 2 : 0.5) : 1);   // 🌸 SAYA crit ×2
             let keys=[];
             if(attacker.isPhantomFan) keys=['fanThrowCooldown','fanPushCooldown'];
             else if(attacker.isAxeHunter) keys=['throwCooldown'];
@@ -121027,6 +122133,9 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
             else if(attacker.isMarshal) keys=['msK1Cd','msK2Cd','msK3Cd','msK4Cd','msK5Cd'];
             // 🌸 [R8Q-384] SAYA: đòn chí mạng của nàng → hiệu ứng giảm hồi chiêu của liềm GẤP ĐÔI.
             else if(attacker.isSaya) keys=['sayK1Cd','sayK2Cd','sayK3Cd','sayK4Cd'];
+            // 🌶️ [R8Q-438] CARYON: mọi đòn chí mạng (nhịp 3 của S4 bùng lớp) được
+            //    giảm hồi chiêu của liềm GẤP ĐÔI, đúng như quy đổn SAYA.
+            else if(attacker.isCaryon) keys=['cyK1Cd','cyK2Cd','cyK3Cd','cyK4Cd'];
             // ⚙️ [R8Q-75] bộ kỹ năng Gun-Lance: MỌI đòn chí mạng (đầu mũi kích, nổ áp
             //    đầu nòng, phát đầu tiên sau đổi dạng, cú đâm quá tải của K4) đều phải
             //    kích hoạt giảm hồi chiêu của Liềm — nên bốn đồng hồ này phải có tên.
@@ -123919,6 +125028,26 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
             return { connect, sub, pub, fetchTopic, fetchNtfy, fetchNtfyList, onMessage, offMessage, getQueueMap, isReady: () => ready, getCached: (t) => cache.get(t) || null };
         })();
 
+        // ⚜️ [R8Q-439] GHÉP TRẬN XUYÊN THIẾT BỊ — đồng hồ hai máy KHÔNG bao giờ khớp,
+        //    nên độ "tươi" của suất chờ PHẢI đo bằng giờ máy mình lúc NHẬN được tin.
+        function npaQueueFresh439(p, now) {
+            if (!p || !p.id) return false;
+            const nowMs = Number(now) || Date.now();
+            const seen = Number(p._seenAt || p._rxAt || 0) || 0;
+            if (seen) return (nowMs - seen) < 14000;                       // tin vừa nhận từ relay/ntfy
+            const ts = Number(p.ts || 0) || 0;
+            if (!ts) return true;
+            return Math.abs(nowMs - ts) < 20000;                           // suất cùng máy (localStorage)
+        }
+        // Ghế left/right theo THỨ TỰ ID ⇒ dù máy nào bấm tạo phòng, hai bên vẫn
+        // hiểu đúng chỗ ngồi của nhau; số phòng lấy của người đã công bố (xem adopt).
+        function npaRoomPair439(idSelf, idOpp) {
+            const a = String(idSelf || ''), b = String(idOpp || '');
+            const lo = a <= b ? a : b, hi = a <= b ? b : a;
+            return { leftId: lo, rightId: hi, sideSelf: a === lo ? 'left' : 'right', sideOpp: a === lo ? 'right' : 'left' };
+        }
+        try { window.npaQueueFresh439 = npaQueueFresh439; window.npaRoomPair439 = npaRoomPair439; } catch (e) { }
+
         // Unified Cloud / Cross-Tab / Cross-Device Relay Adapter
         const CloudMP = {
             bc: (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('npa_cloud_mp_v1') : null,
@@ -124013,7 +125142,8 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
                 const mqttQ = RelayNet.getQueueMap ? RelayNet.getQueueMap() : {};
                 Object.keys(mqttQ).forEach(k => {
                     const e = mqttQ[k];
-                    if (e && !e.left) out[k] = e;
+                    // ⚜️ [R8Q-439] _seenAt = GIỜ MÁY MÌNH lúc thấy tin (không dùng ts của máy khác)
+                    if (e && !e.left) out[k] = Object.assign({}, e, { _seenAt: nowMs });
                 });
                 if (!this._lastNtfyQPoll || (nowMs - this._lastNtfyQPoll) >= 2200) {
                     this._lastNtfyQPoll = nowMs;
@@ -124030,7 +125160,7 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
                                     if (e && e.id) {
                                         if (e.left) delete out[e.id];
                                         else if (out[e.id] && out[e.id].matchedRoomId && !e.matchedRoomId) { /* keep matched assignment */ }
-                                        else if (!out[e.id] || (e.matchedRoomId && !out[e.id].matchedRoomId) || (e.ts || 0) >= (out[e.id].ts || 0)) out[e.id] = e;
+                                        else if (!out[e.id] || (e.matchedRoomId && !out[e.id].matchedRoomId) || (e.ts || 0) >= (out[e.id].ts || 0)) out[e.id] = Object.assign({}, e, { _seenAt: nowMs });   // ⚜️ [R8Q-439]
                                     }
                                 }
                             } catch (ex) {}
@@ -142006,10 +143136,30 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                         if (needNtfyPost) lastNtfyPostAt = now;
                         await CloudMP.joinQueue(myEntry, !needNtfyPost);
                         const q = qBefore;
+                        // ⚜️ [R8Q-439] TIN NOTIFY RỚT ≠ CHỜ MÃI: nếu trong hàng đợi có suất ghi rõ
+                        //    "đã ghép VỚI TÔI" (oppId) + matchedRoomId ⇒ nhảy thẳng vào phòng đó.
+                        //    Lấy số phòng NHỎ NHẤT trong các phòng được công bố ⇒ hai máy luôn
+                        //    chọn cùng một phòng kể cả khi cả hai kịp tạo phòng riêng.
+                        const adv439 = Object.values(q)
+                            .filter(p439 => p439 && p439.id && p439.id !== mpPlayerId && !p439.left && p439.matchedRoomId && p439.oppId === mpPlayerId)
+                            .sort((x439, y439) => (String(x439.matchedRoomId) < String(y439.matchedRoomId) ? -1 : 1))[0];
+                        if (adv439) {
+                            const prA439 = npaRoomPair439(mpPlayerId, adv439.id);
+                            mpSearching = false;
+                            clearInterval(mpQueueTimer); clearInterval(mpWaitSecTimer);
+                            try { localStorage.removeItem('npa_local_match_notify_' + mpPlayerId); } catch (e) { }
+                            mpRoomId = String(adv439.matchedRoomId);
+                            mpMySide = prA439.sideSelf;
+                            mpCurrentOpponent = adv439.oppName || adv439.name;
+                            mpOppElo = Number(adv439.oppElo || adv439.elo || 1000);
+                            await CloudMP.leaveQueue(mpPlayerId);
+                            onRealPlayerMatched();
+                            return;
+                        }
                         // First 5s: match within ±100 Elo (closest Elo). After 5s: expand to higher/closest Elo if none in ±100!
                         const myElo = Number(playerData.elo || 1000);
                         const activePool = Object.values(q)
-                            .filter(p => p && p.id && p.id !== mpPlayerId && !p.matchedRoomId && (Math.abs(now - (p.ts || now)) < 12000));
+                            .filter(p => p && p.id && p.id !== mpPlayerId && !p.matchedRoomId && npaQueueFresh439(p, now));   // ⚜️ [R8Q-439] lech dong ho
                         let others = activePool
                             .filter(p => Math.abs(Number(p.elo || 1000) - myElo) <= 100)
                             .sort((a, b) => Math.abs(Number(a.elo || 1000) - myElo) - Math.abs(Number(b.elo || 1000) - myElo));
@@ -142032,23 +143182,29 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                         const iCreate429 = activePool.length > 0 && firstId429 === mpPlayerId;
                         if (iCreate429 && cand429.length > 0) {
                             const opp = cand429[0];
-                            const rId = 'room_' + mpPlayerId + '_' + opp.id + '_' + now;
+                            // ⚜️ [R8Q-439] ghế theo THỨ TỰ id; dùng lại số phòng đối thủ đã công bố
+                            //    nếu có (chống hai phòng song song khi tin nhắn trễ).
+                            const pr439 = npaRoomPair439(mpPlayerId, opp.id);
+                            const ann439 = Object.values(q).filter(p439 => p439 && p439.id === opp.id && p439.matchedRoomId)
+                                .map(p439 => String(p439.matchedRoomId)).sort()[0];
+                            const rId = ann439 || ('room_' + pr439.leftId + '_' + pr439.rightId + '_' + now);
                             mpSearching = false;
                             mpQueueBusy429 = false;
                             clearInterval(mpQueueTimer); clearInterval(mpWaitSecTimer);
-                            try { await CloudMP.joinQueue(Object.assign({}, myEntry, { matchedRoomId: rId, oppName: opp.name, assignedSide: 'left' })); } catch (e) { }   // 🎲 danh dau "toi da co cap"
+                            try { await CloudMP.joinQueue(Object.assign({}, myEntry, { matchedRoomId: rId, oppName: opp.name, assignedSide: pr439.sideSelf, oppId: opp.id })); } catch (e) { }   // 🎲 đánh dấu "tôi đã có cặp" · [R8Q-439] công bố cặp + ghế
                         
                             mpRoomId = rId;
-                            mpMySide = 'left';
+                            mpMySide = pr439.sideSelf;   // ⚜️ [R8Q-439]
                             mpCurrentOpponent = opp.name;
                             mpOppElo = opp.elo || 1000;
                             await CloudMP.writeRoom(rId, {
-                                left: { id: mpPlayerId, name: playerData.name, elo: playerData.elo },
-                                right: { id: opp.id, name: opp.name, elo: opp.elo || 1000 },
+                                // ⚜️ [R8Q-439] ghế trái = id NHỎ HƠN (máy nào tạo cũng ra cùng bảng ghế)
+                                left: (pr439.sideSelf === 'left' ? { id: mpPlayerId, name: playerData.name, elo: playerData.elo } : { id: opp.id, name: opp.name, elo: Number(opp.elo || 1000) }),
+                                right: (pr439.sideSelf === 'left' ? { id: opp.id, name: opp.name, elo: Number(opp.elo || 1000) } : { id: mpPlayerId, name: playerData.name, elo: playerData.elo }),
                                 decks: {},
                                 picks: {}
                             });
-                            const matchPayload = { id: opp.id, name: opp.name, elo: opp.elo, ts: now, matchedRoomId: rId, assignedSide: 'right', oppName: playerData.name, oppElo: playerData.elo };
+                            const matchPayload = { id: opp.id, name: opp.name, elo: opp.elo, ts: now, matchedRoomId: rId, assignedSide: pr439.sideOpp, oppId: mpPlayerId, oppName: playerData.name, oppElo: playerData.elo };   // ⚜️ [R8Q-439]
                             await CloudMP.joinQueue(matchPayload);
                             if (CloudMP.mode() === 'local') RelayNet.pub('npa_v2/match_notify_' + opp.id, matchPayload, true);
                             await CloudMP.leaveQueue(mpPlayerId);
@@ -143150,6 +144306,10 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                 shieldDuel: { name: 'KHIÊN ẢO ẢNH', desc: 'Khiên của EQUINOX: lớp ảnh che trước máu, vỡ thì tan thành mảnh. Số HP nằm trên chip, không còn thanh nổi trên đầu.' },
                 apLuc: { name: 'ÁP LỰC', desc: 'Tài nguyên riêng của SAYA (tối đa 300): cọ người hoặc húc trúng địch +20, đòn S1 trúng +6, PHẢN ĐAO thành công +25. Đủ 100 mới bật được S4 THỦY KÍNH BẠT ĐAO — chip in đúng số điểm đang có.' },   // 🌸 [R8Q-387] SAYA
                 phongngan: { name: 'PHONG NGÂN', desc: 'Vệt Chém của SAYA cắt ngang thân địch: mất tổng sát thương tương đương một vết chém, rải đều trong 1 giây, đồng thời bị cắt 35% vận tốc. Còn đứng trên vệt → vệt kích hoạt lại, sát thương liên tục.' },   // 🌸 [R8Q-387] SAYA
+                ngamvi: { name: 'NGẤM VỊ', desc: 'Gia vị ngấm vào thân: mỗi lớp (tối đa 4) khiến CARYON gây thêm 6% sát thương lên nạn nhân, và là mồi cho cú BÙNG ở nhịp cuối S4. Chỉ dính thân địch — không rò sang đồng minh.' },
+                cyhaste: { name: 'TĂNG HƯƠNG', desc: 'Hương của CARYON thẩm vào tóc/chân: +22% vận tốc và chịu ít hơn 40% lực đẩy trong thời gian hiệu lực (S1).' },
+                ngamvi: { name: 'MARINATED', desc: 'Flavour soaked into the body: each stack (max 4) makes CARYON deal 6% more damage to it and feeds the DETONATION of S4’s final beat. Lands on foes only — never on allies.' },
+                cyhaste: { name: 'SPICE HASTE', desc: 'Caryon\u2019s spice lifts the body: +22% move speed while it also takes 40% less knockback (S1).' },
                 sunder: { name: 'RÁCH GIÁP', desc: 'Lưỡi kiếm S4 xé toạc lớp phòng ngự: KẺ ĐỊCH NHẬN THÊM 15% SÁT THƯƠNG trong 3 giây. Chip in đúng "+15% · số giây còn lại".' },   // 🌸 [R8Q-387] SAYA
                 shieldBlock: { name: 'KHIÊN ĐỠ', desc: 'Khiên thuần chặn đòn, không có HP: chỉ có đồng hồ. Chip in đúng số giây còn đỡ được.' }, } },
             en: { tabBalls: 'Balls', tabEffects: 'Effects', effects: {
@@ -143201,6 +144361,8 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                 shieldDuel: { name: 'DUEL SHIELD', desc: 'EQUINOX\'s illusion barrier covers his health and shatters when spent. Its HP now lives on the chip instead of a floating bar.' },
                 apLuc: { name: 'PRESSURE', desc: 'SAYA’s own resource (max 300): +20 on body contact, +6 per S1 hit, +25 for a clean PHẢN ĐAO parry. Only at 100 does S4 GLASS-TIDE CLEAVE unlock — the chip prints the exact points she holds.' },   // 🌸 [R8Q-387] SAYA
                 phongngan: { name: 'GALE MARK', desc: 'One of SAYA’s slash trails bites through the target: it loses a full slash worth of damage spread over 1 s and keeps only 65% of its speed. Stand still on a live trail and it re-arms — the damage keeps ticking.' },   // 🌸 [R8Q-387] SAYA
+                ngamvi: { name: '浸み込み', desc: '味がしみこんだ身。1層ごとにキャロンのダメージ+6%、最大4層。S4の最終打ちで爆発させられる。嫌にのみ付き、見方は付かない。' },
+                cyhaste: { name: '香の加速', desc: '香の勝り風：移動速度+22%、受けるノックバック40%低減（S1）。' },
                 sunder: { name: 'ARMOR REND', desc: 'The S4 blade tears the guard open: THE ENEMY TAKES 15% MORE DAMAGE for 3 seconds. The chip prints exactly "+15% · seconds left".' },   // 🌸 [R8Q-387] SAYA
                 shieldBlock: { name: 'BLOCK SHIELD', desc: 'A pure block bubble with no HP at all: only a clock. The chip prints how many seconds it still blocks.' }, } },
             ja: { tabBalls: 'ボール', tabEffects: '効果', effects: {
@@ -143252,6 +144414,8 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                 shieldDuel: { name: 'デュエルシールド', desc: 'EQUINOXの幻影障壁。体力を覆い、割れると破片に散る。HPは頭上バーではなくチップに出る。' },
                 apLuc: { name: '圧力', desc: 'SAYA専用リソース（上限300）。接触で+20、S1的中で+6、PHẢN ĐAOの受け成功で+25。100で初めてS4が解放され、チップは現在値を表示する。' },   // 🌸 [R8Q-387] SAYA
                 phongngan: { name: '風吟', desc: 'SAYAの斬撃軌跡が敵を掠める：斬撃一回分のダメージを1秒かけて受け、速度が35%落ちる。軌跡に留まると再発動し、ダメージが続く。' },   // 🌸 [R8Q-387] SAYA
+                ngamvi: { name: '스밈', desc: '향이 스무든 상태: 1중당 카리온의 피해 +6%, 쵔대 4중. S4 마지막 타점이 보곤하며 전부 탄다. 적에게만 건다.' },
+                cyhaste: { name: '향 가속', desc: '카리온의 향이 발각을 논다: 이동 속도 +22%, 받는 넝백 40% 감속(S1).' },
                 sunder: { name: '鎧裂き', desc: 'S4の刃が防御を引き裂く：敵は3秒間、受けるダメージが15%増加する。チップは「+15%・残り秒数」をそのまま表示。' },   // 🌸 [R8Q-387] SAYA
                 shieldBlock: { name: 'ブロックシールド', desc: 'HPを持たない純粋な防御の泡。時計だけを持ち、残り秒をそのまま表示する。' }, } },
             ko: { tabBalls: '볼', tabEffects: '효과', effects: {
@@ -143303,6 +144467,8 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                 shieldDuel: { name: '듀얼 실드', desc: 'EQUINOX의 환영 방벽. 체력을 덮고 소진되면 파편으로 흩어진다. HP는 이제 칩에 표시된다.' },
                 apLuc: { name: '압력', desc: 'SAYA 전용 자원(최대 300): 접촉 +20, S1 적중 +6, PHẢN ĐAO 받치기 성공 +25. 100이어야 S4가 열리며, 칩은 현재 수치를 그대로 표시한다.' },   // 🌸 [R8Q-387] SAYA
                 phongngan: { name: '풍음', desc: 'SAYA의 참격 자국이 적을 스친다: 참격 한 번의 피해를 1초에 나누어 받고 속도가 35% 줄어든다. 자국 위에 머무르면 다시 발동되어 피해가 이어진다.' },   // 🌸 [R8Q-387] SAYA
+                ngamvi: { name: '入味', desc: '味道浸入身体：每层使卡里恩对其造成+6%伤害，最多4层；可被S4最后一击引爆。仅作用于敌方。' },
+                cyhaste: { name: '香料加速', desc: '卡里恩的香气提速：移动+22%，受到的击退减少40%（S1）。' },
                 sunder: { name: '갑옷 찢김', desc: 'S4의 검이 방어를 찢는다: 적이 3초 동안 받는 피해가 15% 증가한다. 칩은 “+15% · 남은 초”를 그대로 보여준다.' },   // 🌸 [R8Q-387] SAYA
                 shieldBlock: { name: '블록 실드', desc: 'HP 없이 막기만 하는 순수 보호막. 시계만 있으며 남은 초를 보여준다.' }, } },
             zh: { tabBalls: '球体', tabEffects: '效果', effects: {
@@ -143354,6 +144520,8 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                 shieldDuel: { name: '幻影护盾', desc: 'EQUINOX 的幻影屏障，覆盖生命值，耗尽时碎成残片。血量现在显示在图标上。' },
                 apLuc: { name: '压力', desc: 'SAYA 专属资源（上限 300）：贴身碰撞 +20，S1 命中 +6，PHẢN ĐAO 弹反成功 +25。满 100 才能开启 S4，图标直接显示当前点数。' },   // 🌸 [R8Q-387] SAYA
                 phongngan: { name: '风吟', desc: 'SAYA 的斩击轨迹划过目标：1 秒内持续损失一次斩击的伤害，速度削减 35%。停留在轨迹上会再次触发，伤害连续不断。' },   // 🌸 [R8Q-387] SAYA
+                ngamvi: { name: 'MARINADO', desc: 'Sabor calado en el cuerpo: cada capa (máx. 4) hace que CARYON le inflija +6% de daño y alimenta la DETONACIÓN del último golpe de S4. Solo sobre enemigos.' },
+                cyhaste: { name: 'PRISA DE ESPECIA', desc: 'El aroma de CARYON acelera: +22% de velocidad y recibe 40% menos empuje (S1).' },
                 sunder: { name: '裂甲', desc: 'S4 的剑刃撕开防御：敌人在 3 秒内受到的伤害提高 15%。图标显示 "+15% · 剩余秒数"。' },   // 🌸 [R8Q-387] SAYA
                 shieldBlock: { name: '格挡护盾', desc: '没有血量、只负责格挡的护盾，图标直接显示还能挡几秒。' }, } },
             es: { tabBalls: 'Bolas', tabEffects: 'Efectos', effects: {
@@ -143405,6 +144573,8 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                 shieldDuel: { name: 'ESCUDO DE DUELO', desc: 'La barrera ilusoria de EQUINOX cubre su salud y estalla en fragmentos. Su HP ahora vive en el chip.' },
                 apLuc: { name: 'PRESIÓN', desc: 'Recurso propio de SAYA (máx. 300): +20 por contacto, +6 por golpe de S1, +25 por una parada limpia. Solo con 100 se abre S4; el chip muestra los puntos exactos.' },   // 🌸 [R8Q-387] SAYA
                 phongngan: { name: 'MARCA DE VIENTO', desc: 'Una estela de SAYA corta al objetivo: pierde el daño de un tajo repartido en 1 s y conserva solo el 65% de la velocidad. Quedarse en la estela la reactiva: el daño no para.' },   // 🌸 [R8Q-387] SAYA
+                ngamvi: { name: 'MARINADE', desc: 'Saveur imbibée par le corps : chaque couche (max 4) ajoute 6 % de dégâts de CARYON et nourrit la DÉTONATION du dernier coup de S4. Uniquement sur l’ennemi.' },
+                cyhaste: { name: 'HÂTE D’ÉPICES', desc: 'Le parfum de CARYON accélère : +22 % de vitesse et 40 % de recul subi en moins (S1).' },
                 sunder: { name: 'ARMADURA RASGADA', desc: 'La hoja de S4 abre la guardia: EL ENEMIGO RECIBE UN 15% MÁS DE DAÑO durante 3 s. El chip imprime «+15% · segundos restantes».' },   // 🌸 [R8Q-387] SAYA
                 shieldBlock: { name: 'ESCUDO DE BLOQUEO', desc: 'Una burbuja de bloqueo sin HP: solo un reloj. El chip indica cuántos segundos sigue bloqueando.' }, } },
             fr: { tabBalls: 'Balles', tabEffects: 'Effets', effects: {
@@ -143456,6 +144626,8 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                 shieldDuel: { name: 'BOUCLIER DE DUEL', desc: 'La barrière illusoire d\'EQUINOX couvre sa vie et éclate en éclats. Ses PV vivent désormais sur le chip.' },
                 apLuc: { name: 'PRESSION', desc: 'Ressource propre à SAYA (max 300) : +20 au contact, +6 par coup de S1, +25 pour une parade nette. À 100 seulement, S4 s’ouvre ; la pastille affiche la valeur exacte.' },   // 🌸 [R8Q-387] SAYA
                 phongngan: { name: 'MARQUE DU VENT', desc: 'Une traînée de SAYA entaille la cible : elle perd un dégât de taille étalé sur 1 s et ne garde que 65 % de sa vitesse. Rester sur la traînée la relance : les dégâts s’enchaînent.' },   // 🌸 [R8Q-387] SAYA
+                ngamvi: { name: 'MARINADE', desc: 'Eingezogene Würze: pro Schicht (max. 4) richtet Caryon 6 % mehr Schaden an und dielets die EXPLOSION von S4-Schlag 3. Nur bei Gegnern.' },
+                cyhaste: { name: 'GEWÜRZHASTE', desc: 'Caryons Duft treibt an: +22 % Tempo und 40 % weniger erlittenen Rückstoß (S1).' },
                 sunder: { name: 'ARMURE DÉCHIRÉE', desc: 'La lame du S4 déchire la garde : L’ENNEMI SUBIT 15 % DE DÉGÂTS EN PLUS pendant 3 s. La pastille affiche « +15 % · secondes restantes ».' },   // 🌸 [R8Q-387] SAYA
                 shieldBlock: { name: 'BOUCLIER DE BLOCAGE', desc: 'Une bulle de blocage sans PV : seulement un minuteur. Le chip indique combien de secondes elle bloque encore.' }, } },
             de: { tabBalls: 'Bälle', tabEffects: 'Effekte', effects: {
@@ -143507,6 +144679,8 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                 shieldDuel: { name: 'DUELLSCHILD', desc: 'EQUINOXs Illusionsbarriere deckt seine Lebenspunkte und zersplittert. Ihre LP stehen jetzt auf dem Chip.' },
                 apLuc: { name: 'DRUCK', desc: 'SAYAs eigene Ressource (max. 300): +20 bei Körperkontakt, +6 pro S1-Treffer, +25 für eine saubere Parade. Erst bei 100 öffnet sich S4 — der Chip zeigt den genauen Wert.' },   // 🌸 [R8Q-387] SAYA
                 phongngan: { name: 'WINDMAL', desc: 'Eine Schnittspur SAYAs erwischt das Ziel: es verliert einen Schnitt-Schaden, verteilt über 1 s, und behält nur 65 % Tempo. Bleibt es in der Spur, zündet sie erneut — Dauerschaden.' },   // 🌸 [R8Q-387] SAYA
+                ngamvi: { name: 'ENCHARCADO', desc: 'Sabor encharcado no corpo: cada camada (máx. 4) faz CARYON causar +6% de dano e alimenta a DETONAÇÃO do último golpe de S4. Só em inimigos.' },
+                cyhaste: { name: 'PRESSA DE ESPECIA', desc: 'O aroma de CARYON acelera: +22% de velocidade e sofre 40% menos empurrão (S1).' },
                 sunder: { name: 'RÜSTUNGSRISS', desc: 'Die S4-Klinge reißt die Deckung auf: DER GEGNER ERLEIDET 3 s LANG 15 % MEHR SCHADEN. Der Chip zeigt „+15 % · Restsekunden“.' },   // 🌸 [R8Q-387] SAYA
                 shieldBlock: { name: 'BLOCKSCHILD', desc: 'Eine reine Blockblase ohne LP: nur eine Uhr. Der Chip zeigt die restlichen Sekunden.' }, } },
             pt: { tabBalls: 'Bolas', tabEffects: 'Efeitos', effects: {
@@ -143558,6 +144732,8 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                 shieldDuel: { name: 'ESCUDO DE DUELO', desc: 'A barreira ilusória de EQUINOX cobre a vida e estilhaça. O HP agora fica no chip.' },
                 apLuc: { name: 'PRESSÃO', desc: 'Recurso próprio de SAYA (máx. 300): +20 no contato, +6 por acerto de S1, +25 por apara limpa. Só com 100 o S4 é liberado; o selo mostra os pontos exatos.' },   // 🌸 [R8Q-387] SAYA
                 phongngan: { name: 'MARCA DE VENTO', desc: 'Um rastro de SAYA corta o alvo: ele perde um corte de dano distribuído em 1 s e mantém só 65% da velocidade. Ficar no rastro rearma tudo — dano contínuo.' },   // 🌸 [R8Q-387] SAYA
+                ngamvi: { name: 'ПРОПИТКА', desc: 'Вкус пропитал тело: каждый слой (до 4) даёт Кариону +6% урона и заряд ВЗРЫВА последнего удара S4. Только по врагам.' },
+                cyhaste: { name: 'СКОРОСТЬ СПЕЦИЙ', desc: 'Аромат Кариона ускоряет: +22% скорости и −40% получаемого отброса (S1).' },
                 sunder: { name: 'ARMADURA RASGADA', desc: 'A lâmina do S4 rasga a guarda: O INIMIGO SOFRE 15% A MAIS DE DANO por 3 s. O selo imprime «+15% · segundos restantes».' },   // 🌸 [R8Q-387] SAYA
                 shieldBlock: { name: 'ESCUDO DE BLOQUEIO', desc: 'Uma bolha de bloqueio sem HP: só um relógio. O chip mostra os segundos restantes.' }, } },
             ru: { tabBalls: 'Мячи', tabEffects: 'Эффекты', effects: {
@@ -143609,6 +144785,8 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                 shieldDuel: { name: 'ЩИТ ДУЭЛИ', desc: 'Иллюзорный барьер EQUINOX закрывает здоровье и рассыпается осколками. НР теперь на чипе.' },
                 apLuc: { name: 'ДАВЛЕНИЕ', desc: 'Собственный ресурс SAYA (макс. 300): +20 за контакт, +6 за попадание S1, +25 за чистое парирование. Только при 100 открывается S4 — чип показывает точное число.' },   // 🌸 [R8Q-387] SAYA
                 phongngan: { name: 'ЗНАК ВЕТРА', desc: 'След разреза SAYA задевает цель: она теряет урон одного разреза, растянутый на 1 с, и сохраняет лишь 65% скорости. Стоять на следе — он срабатывает снова, урон идёт без пауз.' },   // 🌸 [R8Q-387] SAYA
+                ngamvi: { name: 'ซืมรส', desc: 'รสบเข้างตัว: ต่อชั่น (สูงสุด 4) ทำใຫ คาริอน กระ ดามเพิ่ม 6% และเป็นสิ่งจุดระบาดญาติผู้ S4 จรนสุด ติดกับหนึ่งรับต่างเท่านั้น' },
+                cyhaste: { name: 'เร็งกลิ่น', desc: 'กลิ่นของคาริอนเร็งตัว: ความเร็ง +22% และรอบแนว 40% น้อยงลงลง (S1).' },
                 sunder: { name: 'РАЗРЫВ БРОНИ', desc: 'Клинок S4 разрывает защиту: ВРАГ ПОЛУЧАЕТ НА 15% БОЛЬШЕ УРОНА в течение 3 с. Чип печатает «+15% · оставшиеся секунды».' },   // 🌸 [R8Q-387] SAYA
                 shieldBlock: { name: 'ЩИТ БЛОКА', desc: 'Чистая сфера блока без НР: только часы. Чип показывает, сколько секунд она ещё блокирует.' }, } },
             th: { tabBalls: 'ลูกบอล', tabEffects: 'เอฟเฟกต์', effects: {
@@ -143660,6 +144838,8 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                 shieldDuel: { name: 'โล่ภาพลวง', desc: 'บาเรียภาพลวงของ EQUINOX คลุมเลือดและแตกเป็นเสี่ยง HP อยู่บนชิปแล้ว' },
                 apLuc: { name: 'แรงกด', desc: 'ทรัพยากรของ SAYA (สูงสุด 300): +20 เมื่อโดนตัว, +6 เมื่อ S1 ถูก, +25 เมื่อรับกลับสำเร็จ — ครบ 100 ถึงจะปลด S4 การ์ดแสดงจำนวนที่ถืออยู่จริง' },   // 🌸 [R8Q-387] SAYA
                 phongngan: { name: 'รอยลม', desc: 'รอยฟาดของ SAYA บาดเป้าหมาย: เสียความเสียหายหนึ่งรอยฟาดกระจายใน 1 วินาที และเหลือความเร็วเพียง 65% ถ้ายืนอยู่บนรอยจะติดอีกครั้ง ความเสียหายไหลต่อเนื่อง' },   // 🌸 [R8Q-387] SAYA
+                ngamvi: { name: 'MERESAP', desc: 'Rasa meresap ke tubuh: tiap lapisan (maks 4) membuat CARYON memberi +6% damage dan jadi bahan PECAHAN pada ketukan terakhir S4. Hanya menimpa musuh, tidak ke sekutu.' },
+                cyhaste: { name: 'LAJU REMPAH', desc: 'Aroma CARYON melajukan tubuh: +22% kecepatan dan hanya menerima 60% dorongan (S1).' },
                 sunder: { name: 'เกราะขาด', desc: 'ใบมีด S4 ฉีกเกราะ: ศัตรูได้รับความเสียหายเพิ่มขึ้น 15% เป็นเวลา 3 วินาที การ์ดแสดง "+15% · วินาทีที่เหลือ"' },   // 🌸 [R8Q-387] SAYA
                 shieldBlock: { name: 'โล่กัน', desc: 'ฟองกันล้วน ๆ ไม่มี HP มีแต่เวลา ชิปบอกว่ายังกันได้กี่วินาที' }, } },
             id: { tabBalls: 'Bola', tabEffects: 'Efek', effects: {
@@ -143711,6 +144891,8 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                 shieldDuel: { name: 'PERISAI DUEL', desc: 'Barrier ilusi EQUINOX menutupi nyawanya dan pecah saat habis. HP-nya kini di chip.' },
                 apLuc: { name: 'TEKANAN', desc: 'Sumber daya khusus SAYA (maks 300): +20 dari kontak tubuh, +6 per kena S1, +25 bila parry bersih. Baru di 100 S4 terbuka — chip menampilkan angka sebenarnya.' },   // 🌸 [R8Q-387] SAYA
                 phongngan: { name: 'TANDA ANGIN', desc: 'Jejak tebasan SAYA menyayat target: kehilangan satu tebasan damage selama 1 s dan hanya menyimpan 65% kecepatan. Berdiri di jejak mengaktifkan ulang — damage terus mengalir.' },   // 🌸 [R8Q-387] SAYA
+                ngamvi: { name: 'تشبّع', desc: 'طعم متشبّع في الجسم: كل طبقة (حدًا 4) تزيد ضرر كاريون 6٪ وتغذي انفجار الضربة الأخيرة من S4. على الأعداء فقط.' },
+                cyhaste: { name: 'نشاط البهار', desc: 'عبير كاريون يسرّع: −22٪ سرعة ويتلقّى دفعًا أقل بـ 40٪ (S1).' },
                 sunder: { name: 'ZIRH KOYAK', desc: 'Bilah S4 merobek pertahanan: MUSUH MENERIMA 15% LEBIH BANYAK DAMAGE selama 3 detik. Chip mencetak "+15% · detik tersisa".' },   // 🌸 [R8Q-387] SAYA
                 shieldBlock: { name: 'PERISAI BLOK', desc: 'Gelembung blok murni tanpa HP: hanya jam. Chip menunjukkan sisa detiknya.' }, } },
             ar: { tabBalls: 'الكرات', tabEffects: 'التأثيرات', effects: {
@@ -144884,7 +146066,7 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
             try {
                 if (pack && pack.skills) return npaOvSk405b(String(pack.skills));
                 if (ovSum && (isVi || lang === 'en')) return String(ovSum[isVi ? 'vi' : 'en'] || ovSum.vi || '');
-                if (({ marshal: 1, magnetar: 1, valkyria: 1, zer0: 1, kazuya: 1, odaichi: 1, equinox: 1, ryuou: 1, gigamonk: 1, saya: 1, valen: 1, arcanum: 1, aethelred: 1, grandjester: 1, voidexistence: 1 })[item.id]) return String(chipText || '');
+                if (({ marshal: 1, magnetar: 1, valkyria: 1, zer0: 1, kazuya: 1, odaichi: 1, equinox: 1, ryuou: 1, gigamonk: 1, saya: 1, caryon: 1, valen: 1, arcanum: 1, aethelred: 1, grandjester: 1, voidexistence: 1 })[item.id]) return String(chipText || '');
                 if (!isVi && item && item.id && typeof CODEX_DATA_EN !== 'undefined' && CODEX_DATA_EN[item.id] && CODEX_DATA_EN[item.id].skills) return String(CODEX_DATA_EN[item.id].skills);
                 return String((item && item.skills) || chipText || '');
             } catch (e) { return String((item && item.skills) || ''); }
@@ -145096,6 +146278,13 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                     { id: 'say2', get label() { return sayaSkillText('say2', 'label'); }, get desc() { return codexShortDesc('saya', 'say2', sayaSkillText('say2', 'desc')); } },
                     { id: 'say3', get label() { return sayaSkillText('say3', 'label'); }, get desc() { return codexShortDesc('saya', 'say3', sayaSkillText('say3', 'desc')); } },
                     { id: 'say4', get label() { return sayaSkillText('say4', 'label'); }, get desc() { return codexShortDesc('saya', 'say4', sayaSkillText('say4', 'desc')); } }
+                ],
+                // 🌶️ [R8Q-438] CARYON — 4 nút vê tay (SK_ART_SVG.cy1..4)
+                caryon: [
+                    { id: 'cy1', get label() { return caryonSkillText('cy1', 'label'); }, get desc() { return caryonSkillText('cy1', 'desc'); } },
+                    { id: 'cy2', get label() { return caryonSkillText('cy2', 'label'); }, get desc() { return caryonSkillText('cy2', 'desc'); } },
+                    { id: 'cy3', get label() { return caryonSkillText('cy3', 'label'); }, get desc() { return caryonSkillText('cy3', 'desc'); } },
+                    { id: 'cy4', get label() { return caryonSkillText('cy4', 'label'); }, get desc() { return caryonSkillText('cy4', 'desc'); } }
                 ],
             };
 
@@ -145354,6 +146543,39 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                         return;
                     }
                     // 🌸 [R8Q-387] SAYA: park _syThink/_sySteer, dọn mọi trạng thái của chiêu khác.
+                    // ⚜️ [R8Q-438e] CARYON: khuôn demo giống SAYA — park não AI, chỉ đúng
+                    //    nút vừa bấm được cast, CD do nhánh này gác (chiêu chỉ đếm khi đã tan).
+                    if (b.isCaryon) {
+                        b._cyCodexDemo = true;
+                        // ⚜️ [R8Q-438f] tắt hẳn kênh điều khiển người chơi cho bóng demo:
+                        //    nếu không, watchdog gỡ kẹt (updatePhysics @25557) thấy bóng đứng
+                        //    yên ≥0.6s là ép vx = _cv * speed ⇒ bóng trôi khỏi thế dàn cảnh.
+                        b.aiOnlyControlled = true;
+                        b._odaNoIdleDrift = true;   // ⚜️ [R8Q-439c] idle-glide @25834: đứng yên là bị đẩy 6px/khung
+                        b._cyThink = function () { }; b._cyMove = function () { };
+                        b._cyFoe = d;
+                        b.cyK1Cd = 999; b.cyK2Cd = 999; b.cyK3Cd = 999; b.cyK4Cd = 999;
+                        b._cyJet = null; b._cySwing = null; b._cyZone = null; b._cyUlt = null;
+                        b._cyDetQ = []; b._cyFx = []; b._cySwingP = 0; b._cyRingA = 0;
+                        b._cyCastT = 0; b._cyStrafe = 1; b._cyStrafeT = 0;
+                        b.vx = 0; b.vy = 0;
+                        const _cyA = Math.atan2(d.y - b.y, d.x - b.x);
+                        b._cyAimAng = _cyA; b._cyFace = Math.cos(_cyA) >= 0 ? 1 : -1;
+                        if (sId === 'cy1') {
+                            b.x = d.x - 176; b.y = d.y; b._cyAimAng = 0;
+                            b.cyK1Cd = 0; b.castCaryonK1(); b.cyK1Cd = 1.0;
+                        } else if (sId === 'cy2') {
+                            b.x = d.x - 94; b.y = d.y; b._cyAimAng = 0;
+                            b.cyK2Cd = 0; b.castCaryonK2(); b.cyK2Cd = 1.2;
+                        } else if (sId === 'cy3') {
+                            b.x = d.x - 168; b.y = d.y; b._cyAimAng = 0;
+                            b.cyK3Cd = 0; b.castCaryonK3(); b.cyK3Cd = 1.6;
+                        } else if (sId === 'cy4') {
+                            b.x = d.x - 96; b.y = d.y; b._cyAimAng = 0;
+                            b.cyK4Cd = 0; b.castCaryonK4(); b.cyK4Cd = 4.2;
+                        }
+                        return;
+                    }
                     if (b.isSaya) {
                         b._syCodexDemo = true;
                         b._syThink = function () {}; b._sySteer = function () {};
@@ -146140,6 +147362,22 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                                     } catch (e) {}
                                 }
                             } else { b._gmHeld[0] = null; b._gmHeld[1] = null; }
+                        } else if (b.isCaryon) {
+                            // ⚜️ [R8Q-438e] CARYON demo: gác CD các chiêu KHÔNG được bấm, lặp lại
+                            //    đúng chiêu đang xem sau khi chiêu đó tan (CD gán SAU cast).
+                            b._cyCodexDemo = true;
+                            b._cyFoe = d;
+                            b.vx = 0; b.vy = 0;
+                            const _cyA2 = Math.atan2(d.y - b.y, d.x - b.x);
+                            b._cyAimAng = _cyA2; b._cyFace = Math.cos(_cyA2) >= 0 ? 1 : -1;
+                            if (sId !== 'cy1') b.cyK1Cd = 999;
+                            else if ((b.cyK1Cd || 0) <= 0.02 && !b._cyK1Live()) { b.x = d.x - 176; b.y = d.y; b._cyAimAng = 0; b.castCaryonK1(); b.cyK1Cd = 1.0; }
+                            if (sId !== 'cy2') b.cyK2Cd = 999;
+                            else if ((b.cyK2Cd || 0) <= 0.02 && !b._cyK2Live()) { b.x = d.x - 94; b.y = d.y; b._cyAimAng = 0; b.castCaryonK2(); b.cyK2Cd = 1.2; }
+                            if (sId !== 'cy3') b.cyK3Cd = 999;
+                            else if ((b.cyK3Cd || 0) <= 0.02 && !b._cyK3Live()) { b.x = d.x - 168; b.y = d.y; b._cyAimAng = 0; b.castCaryonK3(); b.cyK3Cd = 1.6; }
+                            if (sId !== 'cy4') { b.cyK4Cd = 999; }
+                            else if ((b.cyK4Cd || 0) <= 0.02 && !b._cyK4Live()) { b.x = d.x - 96; b.y = d.y; b._cyAimAng = 0; b.castCaryonK4(); b.cyK4Cd = 4.2; }
                         } else if (b.isSaya) {
                             // 🌸 [R8Q-387] SAYA: park não AI mỗi khung + chỉ đúng nút được cast.
                             b._syCodexDemo = true;
@@ -146653,7 +147891,8 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                     grandjester: { vi: 'Vòng Quay Định Mệnh tự kích hoạt 1 lần khi HP ≤60% (giảm 50% sát thương 2s — Đỏ / Tím / Vàng).', en: 'Circus Roulette auto-fires once at ≤60% HP (−50% damage2s — Red / Purple / Gold).' },
                     valen: { vi: 'Thành Trì Giả Kim: 2 lớp khiên — nền 100 giáp vàng + S4 cộng 300; đứng 4,0s không dính đòn thì nền tự đầy; vỡ nền nổ sóng 45 ST chuẩn.', en: 'Alchemical Bastion: two shield layers — base100 gold hull + S4’s300; stand4.0s untouched to refill the base; breaking it fires a45-true wave.' },
                     // 🌸 [R8Q-384b] SAYA — dòng NỘI TẠI của TỔNG QUAN: 3 hiệu ứng có TÊN + MÔ TẢ (ÁP LỰC · PHONG NGÂN · RÁCH GIÁP) + đỡ K2 −30%.
-                    saya: { vi: 'Tàng Phong & Vệt Chém: mọi sát thương ×1.2 — ÁP LỰC (chip teal, tối đa 300): cọ/húc địch +20, S1 +6, S3 +25, hấp thụ vệt +12; S2 tốn 30, S4 tốn 100 — PHONG NGÂN (chip teal trên địch): chạm Vệt Chém ăn min(60, 30+0.05×v) ×1.2 rải đều 1s + cắt 35% vận tốc, vệt sống 7s, tối đa 3 vệt, không tan nên đứng trên vệt là ăn sát thương liên tục — RÁCH GIÁP / NỨT GIÁP (chip đỏ trên địch): S4 khắc 3s, địch nhận +15% sát thương — [R8Q-401 v28] tuyệt kỹ đọc HÌNH HỌC: đa giác = thân SAYA + tối đa 3 mốc nứt, D = min(260, 75 + 25·số vết + 0,35·√diện tích px²); kẻ TRONG đa giác bị giật vào tâm + nhận sát thương chuẩn, 1 mốc không khép → chém xuyên đúng 100 — ĐỠ S2 (chip −30%): S2 còn hiệu lực thì nàng nhận −30% sát thương — KIẾM GĂM (chip GĂM trên địch): katana S2 ghim vào thân địch 30 ST chuẩn + 40, khựng 0.6s, rút về giật 70, găm được cả tường dựng và bị thân che khi địch quay lưng.', en: 'Hidden Wind & Blade Trails: all damage ×1.2 — PRESSURE (teal chip, max 300): body contact +20, S1 +6, S3 +25, absorbing a trail +12; S2 costs 30, S4 costs 100 — PALE SILVER (teal chip on foes): touching a trail deals min(60, 30+0.05×v) ×1.2 spread over 1 s and cuts 35% speed; trails live 7 s (max 3 at once) and survive contact, so standing on one means continuous damage — ARMOR CRACK (red chip on foes): S4 marks for 3 s, foes take +15% damage — [R8Q-401 v28] the finisher reads GEOMETRY: polygon = Saya’s body + up to 3 crack marks, D = min(260, 75 + 25·cuts + 0.35·√area in px²); anything INSIDE the polygon is yanked to the centre and takes true damage, a single unclosed mark → the piercing slash deals exactly 100 — S2 GUARD (−30% chip): while S2 is live she takes 30% less damage.' }
+                    saya: { vi: 'Tàng Phong & Vệt Chém: mọi sát thương ×1.2 — ÁP LỰC (chip teal, tối đa 300): cọ/húc địch +20, S1 +6, S3 +25, hấp thụ vệt +12; S2 tốn 30, S4 tốn 100 — PHONG NGÂN (chip teal trên địch): chạm Vệt Chém ăn min(60, 30+0.05×v) ×1.2 rải đều 1s + cắt 35% vận tốc, vệt sống 7s, tối đa 3 vệt, không tan nên đứng trên vệt là ăn sát thương liên tục — RÁCH GIÁP / NỨT GIÁP (chip đỏ trên địch): S4 khắc 3s, địch nhận +15% sát thương — [R8Q-401 v28] tuyệt kỹ đọc HÌNH HỌC: đa giác = thân SAYA + tối đa 3 mốc nứt, D = min(260, 75 + 25·số vết + 0,35·√diện tích px²); kẻ TRONG đa giác bị giật vào tâm + nhận sát thương chuẩn, 1 mốc không khép → chém xuyên đúng 100 — ĐỠ S2 (chip −30%): S2 còn hiệu lực thì nàng nhận −30% sát thương — KIẾM GĂM (chip GĂM trên địch): katana S2 ghim vào thân địch 30 ST chuẩn + 40, khựng 0.6s, rút về giật 70, găm được cả tường dựng và bị thân che khi địch quay lưng.', en: 'Hidden Wind & Blade Trails: all damage ×1.2 — PRESSURE (teal chip, max 300): body contact +20, S1 +6, S3 +25, absorbing a trail +12; S2 costs 30, S4 costs 100 — PALE SILVER (teal chip on foes): touching a trail deals min(60, 30+0.05×v) ×1.2 spread over 1 s and cuts 35% speed; trails live 7 s (max 3 at once) and survive contact, so standing on one means continuous damage — ARMOR CRACK (red chip on foes): S4 marks for 3 s, foes take +15% damage — [R8Q-401 v28] the finisher reads GEOMETRY: polygon = Saya’s body + up to 3 crack marks, D = min(260, 75 + 25·cuts + 0.35·√area in px²); anything INSIDE the polygon is yanked to the centre and takes true damage, a single unclosed mark → the piercing slash deals exactly 100 — S2 GUARD (−30% chip): while S2 is live she takes 30% less damage.' },
+                    caryon: { vi: 'Bốn chiêu chày giã & rổ lọc: S1 đẩy + buff cho cả đồng hành, S2 phá đạn, S3 bụi tiêu chậm 18% + phản chấn, S4 khiên rổ + 3 nhịp bùng Ngấm Vị; mọi cú đầu giải theo khối lượng + dt.', en: 'Pestle & basket kit: S1 buffs allies and shoves foes, S2 breaks projectiles, S3 slows 18% with a reaction burst, S4 shields then detonates Marinated; every shove is solved from mass and dt.' },
                 };
                 let selectedSkillId = 'overview';
                 let autoPickedDefault = false;   // 👁️ [R8Q-185] chỉ tự rời Tổng Quan MỘT lần lúc mở trang
@@ -147542,6 +148781,7 @@ document.getElementById('profilePeakRankBadge').textContent = rankLine32(peakVal
                 valen: { rate: 1, rarity: 'LEGENDARY', badgeColor: '#eab308' },
                 kazuya: { rate: 1, rarity: 'LEGENDARY', badgeColor: '#10b981' },
                 saya: { rate: 1, rarity: 'LEGENDARY', badgeColor: '#5eead4' },   // 🌸 [R8Q-401x]
+                caryon: { rate: 1, rarity: 'LEGENDARY', badgeColor: '#f59e0b' },   // 🌶️ [R8Q-438]
                 zer0: { rate: 6, rarity: 'EPIC', badgeColor: '#06b6d4' },
                 odaichi: { rate: 6, rarity: 'EPIC', badgeColor: '#ef4444' },
                 marshal: { rate: 6, rarity: 'EPIC', badgeColor: '#3b82f6' },
@@ -150725,6 +151965,10 @@ function aucSubmitCreate394() {
                 document.getElementById('otherProfTabOverview').classList.toggle('hidden', tabName !== 'overview');
                 document.getElementById('otherProfTabCollection').classList.toggle('hidden', tabName !== 'collection');
                 document.getElementById('otherProfTabStats').classList.toggle('hidden', tabName !== 'stats');
+                // ⚜️ [R8Q-439] overview của người khác CHỈ cần MỘT bảng battle pass (huy hiệu gọn
+                //    #otherProfileBp33 trong thẻ Chiến tích phía trên). Bảng đầy đủ
+                //    #otherProfileBpCard chỉ hiện ở tab CHIẾN TÍCH.
+                try { document.getElementById('otherProfileBpCard').classList.toggle('hidden', tabName !== 'stats'); } catch (e) { }
                 document.querySelectorAll('.other-prof-tab-btn').forEach(btn => {
                     const active = btn.dataset.otab === tabName;
                     btn.className = active
@@ -150860,7 +152104,14 @@ const tier = typeof getEloTierInfo === 'function' ? getEloTierInfo(elo) : { labe
 
                 const actBar = document.getElementById('otherProfileActionBar');
                 actBar.innerHTML = '';
-                if (p.accountId !== playerData.accountId) {
+                // ⚜️ [R8Q-439] chỉ coi là "chính mình" khi CẢ HÊN đều có accountId và trùng nhau
+                //    (hoặc cùng khuyết id mà trùng tên). Luật cũ `p.accountId !== playerData.accountId`
+                //    biến hồ sơ khách thiếu id thành CHÍNH MÌNH ⇒ mất nút ➕ Kết bạn.
+                const _idMe439 = String((playerData && playerData.accountId) || '').trim().toLowerCase();
+                const _idPt439 = String((p && p.accountId) || '').trim().toLowerCase();
+                const _isSelf439 = (_idMe439 && _idPt439) ? _idMe439 === _idPt439
+                    : (!_idPt439 && String((p && p.name) || '').trim().toLowerCase() === String((playerData && playerData.name) || '').trim().toLowerCase());
+                if (!_isSelf439) {
                     if (isAlreadyFriend(p)) {
                         const chatB = document.createElement('button');
                         chatB.type = 'button';
@@ -153818,6 +155069,6 @@ html.npa-hud36-edit:not(.npa-hud36-live) #controlSkillBar, html.npa-hud36-edit:n
         <button type="button" class="sk-slot" data-slot="2" aria-label="skill 3"><span class="sk-icon">💨</span><span class="sk-sweep"></span><span class="sk-cd"></span><span class="sk-key">R</span></button>
         <button type="button" class="sk-slot" data-slot="3" aria-label="skill 4"><span class="sk-icon">✨</span><span class="sk-sweep"></span><span class="sk-cd"></span><span class="sk-key">F</span></button>
         <button type="button" class="sk-slot" data-slot="4" aria-label="skill 5"><span class="sk-icon">🌟</span><span class="sk-sweep"></span><span class="sk-cd"></span><span class="sk-key">G</span></button>
-    </div><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a720aba119650ac0',t:'MTc5ODYyOTc4NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a720aba119650ac0',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+    </div><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a721b5cc78ac5c8a',t:'MTc5ODY0MDY4OA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a721b5cc78ac5c8a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
