@@ -14,8 +14,215 @@
 .hd-ico444>svg{width:100%;height:100%;max-width:100%;max-height:100%;display:block}
 /* nhan bi chen icon o cung cha: cho chay inline de icon nam CANH nhan, khong rui dong */
 .hd-ico444+[data-i18n]:not(button):not(a){display:inline}
+/* ⚜️ [R8Q-449] glyph nam TRONG nhan: tach nhe voi chu, khong choang het chu,
+   khong bi grid/flex keo gian nhu mot o noi dung. */
+button>.hd-ico444:first-child,a>.hd-ico444:first-child,[data-ico444]>.hd-ico444:first-child{margin-inline-end:.3em}
+.hd-ico444{flex:0 0 auto}
+/* ⚜️ [R8Q-449] chan card ho so rong thi an het (khong con dai lang) */
+#otherProfileActionBar:empty{display:none!important}
     </style>
-    <style id="npaLand31">/* [R8Q-401q] che do BUOC MANH NGANG khi dien thoai khoa xoay:
+    <style id="npaFit449">/* ⚜️ [R8Q-449] DO VUA KHUNG HINH — chi dien thoai NGANG ngan (<=500px chieu cao).
+   May tinh (cao >500px) va dien thoai DOC hoan toan khong bi cham → khong the sinh loi moi.
+   Muc tieu do duoc: trang KHONG con luot, moi modal nam tron khung, map van dung 100% khung. */
+@media (orientation:landscape) and (max-height:500px){
+  /* 1) SANH: bo 40px padding tha ra + nen cac hang doc */
+  body{padding:4px 10px!important}
+  #mainLobbyScreen{gap:8px!important;padding-top:2px!important;padding-bottom:2px!important}
+  #mainLobbyScreen>div.flex-wrap{padding:6px 8px!important;gap:8px!important}
+  #mainLobbyScreen>div.flex-wrap button,
+  #mainLobbyScreen>div.flex-wrap .text-\[10px\],
+  #mainLobbyScreen>div.flex-wrap .text-\[11px\]{line-height:1.1}
+  #mainLobbyScreen>div.flex-col{gap:8px!important}
+  #btnBattleMain{padding-top:6px!important;padding-bottom:6px!important;min-height:0!important}
+  #btnBattleMain .battle-cta-icon{width:26px!important;height:26px!important}
+  #btnBattleMain .battle-cta-icon>svg{width:26px!important;height:26px!important}
+  #lobbyGrid{gap:6px!important}
+  #lobbyGrid .lobby-btn{padding:5px 4px!important;min-height:0!important;gap:2px!important}
+  #lobbyGrid .lobby-btn .mg-ic,#lobbyGrid .lobby-btn svg,#lobbyGrid .lobby-btn .hd-ico444{width:17px!important;height:17px!important}
+  #lobbyGrid .lobby-btn .lobby-btn-label,#lobbyGrid .lobby-btn>span:not(.hd-ico444){font-size:10px!important;line-height:1.15}
+  #lobbyGrid .lobby-btn .text-\[9px\],#lobbyGrid .lobby-btn .text-\[10px\]{font-size:8.5px!important}
+  /* 2) MODAL: the chua LUON tron khung (dung lop chung modal-backdrop cua ca game) */
+  .modal-backdrop{padding:6px!important}
+  /* chi gioi han chieu cao: modal NGAN van giu kich thuoc that (khong bi keo tron khung) */
+  .modal-backdrop>div{max-height:calc(100dvh - 12px)!important;padding:10px 12px!important}
+  .modal-backdrop>div.space-y-4,.modal-backdrop>div>.space-y-4{row-gap:8px!important}
+  .modal-backdrop>div .space-y-4>*+*{margin-top:8px!important}
+  .modal-backdrop>div .space-y-3>*+*,.modal-backdrop>div .space-y-2\.5>*+*,.modal-backdrop>div .space-y-2>*+*{margin-top:6px!important}
+  .modal-backdrop>div h2,.modal-backdrop>div h3{line-height:1.15}
+  /* 3) CHO CHE DO (luyen nguc / dau mang / san lap thach) — ep 2 the cho du 1 mat man */
+  #battleModeChooser{gap:8px!important}
+  #battleModeChooser>button{padding:7px 9px!important}
+  #battleModeChooser>button>div:first-child{font-size:19px!important;margin-bottom:1px!important}
+  #battleModeChooser>button>div:nth-child(3){display:none}
+  #battleModeModal .grid.grid-cols-2,#battleModeModal .grid.grid-cols-3{gap:6px!important}
+  /* 4) TAB Ban Be / Dau Mang: glyph nam TRONG nhan roi → tab khong con roi 2 dong */
+  #friendsModal .grid{gap:4px!important}
+  #friendsModal .grid>button{padding:5px 4px!important;font-size:11px!important}
+  /* 5) man ket qua (THANG/THUA): vua khung, nut van bam duoc */
+  #matchResultModal>div{max-height:calc(100dvh - 12px)!important}
+  #matchResultModal .space-y-2>*+*,#matchResultModal .space-y-3>*+*{margin-top:5px!important}
+
+  /* 6) DAU MANG: ep 3 o bong va tra nut TIM TRAN ve dong chay thuong
+        (sticky bottom la nguyen nhan no DEP LEN hang "Mời Bạn / Nhập Mã"). */
+  #mpLobbyDeckPreview{gap:6px!important}
+  #mpLobbyDeckPreview>div{padding:4px 6px!important;gap:2px!important}
+  #mpLobbyDeckPreview canvas{height:54px!important;max-height:54px!important}
+  #mpLobbyDeckPreview [class~="text-[10px]"],#mpLobbyDeckPreview [class~="text-[11px]"]{font-size:9.5px!important;line-height:1.15}
+  #mpLobbyDeckPreview .flex-wrap>*{padding:1px 5px!important;font-size:8.5px!important}
+  /* ⚜️ [R8Q-449I] 2 COT: thap 118px luot con lai cua bang Dau Mang */
+  #battleMpPane [class~="space-y-2.5"]{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,318px);gap:5px 12px!important;align-items:start;padding:8px 10px!important}
+  #battleMpPane [class~="space-y-2.5"]>*{margin-top:0!important}
+  #battleMpPane [class~="space-y-2.5"]>div:first-child{grid-column:1/-1}
+  #battleMpPane #mpLobbyDeckPreview{grid-column:2;grid-row:2/span 5;gap:4px!important}
+  #battleMpPane #mpLobbyDeckPreview>div{padding:3px 5px!important}
+  #battleMpPane #mpLobbyDeckPreview canvas{height:46px!important;max-height:46px!important}
+  #battleMpPane #mpLobbyDeckPreview [id^="mpLobbySlotSkinBar"]{gap:2px!important}
+  #battleMpPane #mpLobbyDeckPreview [id^="mpLobbyDeck"],#battleMpPane #mpLeftDeckDots,#battleMpPane #mpRightDeckDots{display:none!important}
+  #battleMpPane #btnStartMultiplayer{grid-column:1/-1}
+  [class~="space-y-2.5"]>[class]+[class]{margin-top:6px!important}
+  #btnStartMultiplayer,#btnStartSandbox{position:static!important;bottom:auto!important;box-shadow:none!important;z-index:auto!important}
+  /* 7) LUZEN NGUC (p265): chien dich → chon tang → chon the → chon cua,
+        TAT CA nut phai nam trong khung, khong phai luot. */
+  #purg265Root .p265-wrap{padding:4px 10px 0!important}
+  #purg265Root .p265-hd{padding:2px 2px 6px!important;gap:8px!important}
+  #purg265Root .p265-title{font-size:15px!important}
+  #purg265Root .p265-sub{font-size:9px!important;letter-spacing:.1em!important}
+  #purg265Root .p265-wal{gap:5px!important}
+  #purg265Root .p265-walchip{padding:3px 7px!important;font-size:10px!important}
+  #purg265Root .p265-campaign-list{margin:6px auto 12px!important;gap:8px!important}
+  #purg265Root .p265-campaign-option{min-height:0!important;padding:7px 8px!important;gap:10px!important;border-radius:14px!important}
+  #purg265Root .p265-campaign-art{height:70px!important}
+  #purg265Root .p265-campaign-name{font-size:13px!important}
+  #purg265Root .p265-campaign-copy{gap:4px!important}
+  #purg265Root .p265-campaign-go{font-size:11px!important;padding:5px 10px!important}
+  #purg265Root .p265-cols{padding:4px 2px 60px!important;gap:8px!important}
+  #purg265Root .p265-tiers{gap:8px!important;padding:2px 2px 6px!important}
+  #purg265Root .p265-tier{padding:6px!important;border-radius:14px!important}
+  #purg265Root .p265-art{aspect-ratio:16/7!important;margin:6px auto 4px!important;border-width:4px!important;border-radius:12px!important}
+  #purg265Root .p265-tiername{margin-top:4px!important;font-size:11px!important}
+  #purg265Root .p265-tierbadge{font-size:8px!important;padding:2px 8px!important}
+  #purg265Root .p265-badges{gap:3px!important;margin-top:4px!important}
+  #purg265Root .p265-badge{padding:1px 5px!important;font-size:8px!important;gap:3px!important;border-radius:6px!important}
+  #purg265Root .p265-badge>svg{width:9px!important;height:9px!important}
+  #purg265Root .p265-rwline{margin-top:3px!important;font-size:8.5px!important;line-height:1.3!important}
+  #purg265Root .p265-tierbtn{margin-top:5px!important;padding:5px 4px!important;font-size:9.5px!important}
+  #purg265Root .p265-slots{gap:4px!important;margin-top:4px!important}
+  #purg265Root .p265-slot,#purg265Root .p265-node{width:29px!important;height:29px!important;font-size:11px!important}
+  #purg265Root .p265-doors{gap:10px!important;padding:4px 0 0!important}
+  #purg265Root .p265-panel{padding:8px!important}
+  #purg265Root .p265-bar{margin:0 -10px!important;padding:6px 10px calc(6px + env(safe-area-inset-bottom))!important;gap:8px!important}
+  #purg265Root .p265-ballchip{padding:4px 8px!important}
+  #purg265Root .p265-refbtn{padding:5px 9px!important;font-size:9.5px!important}
+  #purg265Root .p265-cta{padding:7px 14px!important;font-size:12px!important}
+  #purg265Root .p265-fight{margin-top:6px!important;padding:8px 18px!important;font-size:12px!important}
+  #purg265Root .p265-arch{width:114px!important;height:162px!important;border-radius:57px 57px 12px 12px!important}
+  #purg265Root .p265-card{width:min(148px,32vw)!important;aspect-ratio:5/7!important}
+  /* ⚜️ [R8Q-449D] ep them chieu CAO man chon tang (do: tier 402/root 543 > 411) */
+  #purg265Root .p265-badges{display:grid;grid-template-columns:1fr 1fr;gap:2px!important;margin-top:3px!important}
+  #purg265Root .p265-badge{font-size:7.5px!important;padding:1px 3px!important;gap:2px!important;justify-content:flex-start;overflow:hidden}
+  #purg265Root .p265-badge>svg{width:8px!important;height:8px!important}
+  #purg265Root .p265-art{aspect-ratio:20/7!important;margin:4px auto 3px!important}
+  #purg265Root .p265-tier{padding:5px!important}
+  #purg265Root .p265-tiername{font-size:10px!important;margin-top:2px!important}
+  #purg265Root .p265-tierbtn{margin-top:4px!important;padding:4px 3px!important;font-size:9px!important}
+  #purg265Root .p265-rwline{font-size:8px!important;margin-top:2px!important;line-height:1.25!important}
+  #purg265Root .p265-hd{padding:1px 2px 4px!important}
+  #purg265Root .p265-title{font-size:14px!important}
+  #purg265Root .p265-walchip{padding:2px 6px!important;font-size:9.5px!important}
+  #purg265Root .p265-cols{padding-bottom:48px!important}
+  #purg265Root .p265-bar{padding:4px 10px calc(4px + env(safe-area-inset-bottom))!important}
+  /* ⚜️ [R8Q-449E] 66px con lai: bo垫 cho bar sticky (man khong luot nua → bar duoi cung),
+     ep art/hd/padding. KHONG xoa noi dung tang nao. */
+  #purg265Root .p265-cols{padding:2px 2px 6px!important;gap:6px!important}
+  /* ⚜️ [R8Q-449G] 3 COT song song khi man NGANG — khong de panel chong chat */
+  #purg265Root .p265-cols{grid-template-columns:minmax(148px,0.9fr) minmax(0,1.5fr) minmax(148px,0.9fr)!important;align-items:start!important}
+  #purg265Root .p265-panel{padding:6px 7px!important;border-radius:12px!important}
+  #purg265Root .p265-panel [class*="text-"]:first-child{margin-bottom:2px!important}
+  #purg265Root .p265-ballchip svg,#purg265Root .p265-panel canvas{max-height:74px!important}
+  #purg265Root .p265-arch{width:88px!important;height:118px!important;border-radius:44px 44px 10px 10px!important}
+  #purg265Root .p265-arch svg{max-height:86px!important}
+  #purg265Root .p265-doors{gap:8px!important;padding:2px 0 0!important}
+  #purg265Root .p265-fight{margin:4px auto 0!important;padding:6px 14px!important;font-size:11px!important}
+  #purg265Root .p265-track{padding:4px 4px 2px!important;gap:3px!important}
+  #purg265Root .p265-node{width:25px!important;height:25px!important;font-size:10px!important}
+  #purg265Root .p265-link{width:34px!important}
+  #purg265Root .p265-hprow{padding:2px 0!important}
+  #purg265Root .p265-hpchip,#purg265Root .p265-geartag{font-size:10px!important}
+  #purg265Root .p265-gearstrip{padding:2px 0!important}
+  #purg265Root .p265-gchip{padding:1px 6px!important;font-size:9px!important}
+  #purg265Root .p265-panel.me button,#purg265Root .p265-panel.me button img{width:90px!important;height:90px!important;max-width:90px!important}   /* [R8Q-449N] */
+  #purg265Root .p265-panel.me>:nth-child(2){margin-top:2px!important}
+  #purg265Root .p265-panel.me>:nth-child(3){margin-top:4px!important}
+  #purg265Root .p265-panel.me>:nth-child(4){margin-top:4px!important}
+  #purg265Root .p265-panel.me>:nth-child(5){margin-top:1px!important}
+  #purg265Root .p265-panel.me>:nth-child(6){margin-top:4px!important}
+  #purg265Root .p265-panel.me>:nth-child(7){margin-top:2px!important}
+  #purg265Root .p265-slot{width:24px!important;height:24px!important}
+  #purg265Root .p265-slot svg{width:16px!important;height:16px!important}
+  #purg265Root .p265-slot .n{font-size:7px!important}
+  #purg265Root .p265-panel.me,#purg265Root .p265-panel{row-gap:3px!important}
+  #purg265Root .p265-tiers{padding:1px!important;gap:6px!important}
+  #purg265Root .p265-art{aspect-ratio:24/7!important;margin:3px auto 2px!important}
+  #purg265Root .p265-hd{padding:0 2px 2px!important;gap:6px!important}
+  #purg265Root .p265-title{font-size:13px!important}
+  #purg265Root .p265-badge{line-height:1.05!important}
+  #purg265Root .p265-tier{padding:4px!important}
+  #purg265Root .p265-refbtn{padding:3px 7px!important;font-size:9px!important}
+  #purg265Root .p265-cta{padding:6px 12px!important;font-size:11px!important}
+  #purg265Root .p265-fight{padding:7px 16px!important;font-size:11px!important;margin-top:4px!important}
+  #purg265Root .p265-ballchip{padding:3px 7px!important;font-size:10px!important}
+  /* 8) MAN CHOI: fitArenaCanvas() da cat canvas dung 100vw/100vh; chi can chan
+        khong cho overlay/board nao day body dai hon khung. */
+  body:has(>main#arenaMainSection:not(.hidden)){overflow:hidden!important}
+}
+/* ⚜️ [R8Q-449K] DIEN THOAI DOC — rieng man LUZEN NGUC (chon tang / chon cua / chon the).
+   Do: chon tang 1714px, chon cua 1078px trong khung 915px → phai luot moi thay nut. */
+@media (orientation:portrait) and (max-width:520px){
+  .modal-backdrop{padding:6px!important}
+  .modal-backdrop>div{max-height:calc(100dvh - 12px)!important;padding:10px 12px!important}
+  #purg265Root .p265-wrap{padding:4px 8px 0!important}
+  #purg265Root .p265-hd{padding:0 2px 4px!important;gap:6px!important;flex-wrap:wrap}
+  #purg265Root .p265-title{font-size:14px!important}
+  #purg265Root .p265-sub{font-size:8.5px!important;letter-spacing:.08em!important}
+  #purg265Root .p265-wal{gap:4px!important}
+  #purg265Root .p265-walchip{padding:2px 6px!important;font-size:9.5px!important}
+  #purg265Root .p265-campaign-list{margin:6px auto 12px!important;gap:8px!important}
+  #purg265Root .p265-campaign-option{min-height:0!important;padding:7px 8px!important;gap:9px!important;border-radius:14px!important;grid-template-columns:minmax(74px,96px) minmax(0,1fr)!important}
+  #purg265Root .p265-campaign-art{height:66px!important}
+  #purg265Root .p265-campaign-name{font-size:12.5px!important}
+  #purg265Root .p265-tiers{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;padding:2px 1px 6px!important}
+  #purg265Root .p265-tier{padding:5px!important;border-radius:13px!important}
+  #purg265Root .p265-art{aspect-ratio:16/6!important;margin:4px auto 3px!important;border-width:4px!important;border-radius:11px!important}
+  #purg265Root .p265-tiername{margin-top:3px!important;font-size:10px!important}
+  #purg265Root .p265-tierbadge{font-size:7.5px!important;padding:2px 6px!important}
+  #purg265Root .p265-badges{display:grid;grid-template-columns:1fr 1fr;gap:2px!important;margin-top:3px!important}
+  #purg265Root .p265-badge{padding:1px 3px!important;font-size:7.5px!important;gap:2px!important;line-height:1.05!important;justify-content:flex-start;overflow:hidden}
+  #purg265Root .p265-badge>svg{width:8px!important;height:8px!important}
+  #purg265Root .p265-rwline{margin-top:2px!important;font-size:8px!important;line-height:1.25!important}
+  #purg265Root .p265-tierbtn{margin-top:4px!important;padding:5px 3px!important;font-size:9px!important}
+  #purg265Root .p265-cols{padding:2px 1px 6px!important;gap:6px!important}
+  #purg265Root .p265-panel{padding:6px!important;border-radius:12px!important;row-gap:3px!important}
+  #purg265Root .p265-panel.me button,#purg265Root .p265-panel.me button img{width:84px!important;height:84px!important;max-width:84px!important}   /* [R8Q-449N] */
+  #purg265Root .p265-track{padding:4px 2px 2px!important;gap:3px!important}
+  #purg265Root .p265-node{width:24px!important;height:24px!important;font-size:10px!important}
+  #purg265Root .p265-link{width:14px!important}
+  #purg265Root .p265-doors{gap:8px!important;padding:2px 0 0!important}
+  #purg265Root .p265-arch{width:96px!important;height:132px!important;border-radius:48px 48px 11px 11px!important}
+  #purg265Root .p265-arch svg{max-height:96px!important}
+  #purg265Root .p265-card{width:min(150px,42vw)!important;aspect-ratio:5/7!important}
+  #purg265Root .p265-fight{margin-top:5px!important;padding:7px 16px!important;font-size:12px!important}
+  #purg265Root .p265-bar{margin:0 -8px!important;padding:5px 8px calc(5px + env(safe-area-inset-bottom))!important;gap:7px!important}
+  #purg265Root .p265-ballchip{padding:3px 7px!important;font-size:10px!important}
+  #purg265Root .p265-refbtn{padding:4px 8px!important;font-size:9.5px!important}
+  #purg265Root .p265-cta{padding:6px 12px!important;font-size:11.5px!important}
+  #purg265Root .p265-gchip{padding:1px 6px!important;font-size:9px!important}
+  #purg265Root .p265-hpchip,#purg265Root .p265-geartag{font-size:10px!important}
+}</style>
+<style id="npaFrSlot449">/* ⚜️ [R8Q-449L] modal BAN BE: khong de 180px trong chen khi danh sach rong */
+#friendsListContainer{min-height:0!important}
+#friendsListContainer:not(:has(>div.text-center)){min-height:120px!important}
+</style>
+<style id="npaLand31">/* [R8Q-401q] che do BUOC MANH NGANG khi dien thoai khoa xoay:
    body duoc quay 90 do va do bang kich thuoc lop logic; moi rule dung vw/vh duoc
    doi chieu sang bien do JS cap nhat (innerHeight/innerWidth that). */
 html.npa-land31{--npa-lw31:100vh;--npa-lh31:100vw}
@@ -3627,9 +3834,14 @@ body.perf-min .ui-radar-ripple{ display: none !important; }
                 <div id="otherProfTabStats" class="hidden grid grid-cols-2 sm:grid-cols-3 gap-2.5"><div class="bg-slate-900/80 border border-cyan-500/30 rounded-2xl p-3.5 text-center space-y-1"><div class="text-[10px] font-bold text-slate-400 uppercase" data-i18n="profileStatEloLbl">Current Rank</div><div id="otherProfileElo" class="text-lg font-black text-cyan-300">1000</div><div id="otherProfileEloSub" class="text-[10px] font-bold text-slate-300">·</div></div><div class="bg-slate-900/80 border border-amber-500/30 rounded-2xl p-3.5 text-center space-y-1"><div class="text-[10px] font-bold text-slate-400 uppercase" data-i18n="profilePeakEloLbl">Peak Rank</div><div id="otherProfilePeakElo" class="text-lg font-black text-amber-300">1000</div><div id="otherProfilePeakSub" class="text-[10px] font-bold text-slate-300">·</div></div><div class="bg-slate-900/80 border border-emerald-500/30 rounded-2xl p-3.5 text-center space-y-1"><div class="text-[10px] font-bold text-slate-400 uppercase" data-i18n="profileStatMpLbl">Multiplayer Matches</div><div id="otherProfileMpPlayed" class="text-lg font-black text-emerald-300">0</div><div id="otherProfileMpSub" class="text-[10px] font-bold text-slate-300">·</div></div><div class="bg-slate-900/80 border border-purple-500/30 rounded-2xl p-3.5 text-center space-y-1"><div class="text-[10px] font-bold text-slate-400 uppercase" data-i18n="profileStatBallsLbl">Unlocked Balls</div><div id="otherProfileBallStat" class="text-lg font-black text-purple-300">0/15</div><div id="otherProfileBallSub" class="text-[10px] font-bold text-slate-300">·</div></div><div class="bg-slate-900/80 border border-pink-500/30 rounded-2xl p-3.5 text-center space-y-1"><div class="text-[10px] font-bold text-slate-400 uppercase" data-i18n="profileStatSkinsLbl">Unlocked Skins</div><div id="otherProfileSkinStat" class="text-lg font-black text-pink-300">0</div><div id="otherProfileSkinSub" class="text-[10px] font-bold text-slate-300">·</div></div></div>
                 <!-- 🏅 [R8Q-421] THEO DÕI BATTLE PASS của người khác — cùng khuôn thẻ với trang của mình, KHÔNG có ô Sandbox. -->
                 <div id="otherProfileBpCard" class="bg-slate-900/80 border border-sky-500/30 rounded-2xl p-3.5 text-center space-y-1"></div>
-            </div>                </div>
+                </div>
+                <!-- ⚜️ [R8Q-449] bar nay TRUOC DAY nam NGOAI #otherProfileModal (the me = BODY)
+                     vi markup lech 2 the </div> → loi "Chat riêng / Đang chờ" lac vao sanh,
+                     va body cao hon man hinh → dien thoai ngang bi luot (Y+78). Nay no la
+                     CHAN CARD cua modal: an theo modal, khong cong chieu cao trang. -->
+                <div id="otherProfileActionBar" class="flex gap-2 justify-end px-5 py-3 bg-slate-900/70 border-t border-slate-800"></div>
             </div>
-            <div id="otherProfileActionBar" class="flex gap-2 justify-end px-5 py-3 bg-slate-900/70 border-t border-slate-800"></div>
+        </div>
         </div>
     </div>
 
@@ -8185,6 +8397,22 @@ window.mgTextOnly = window.mgTextOnly || function (e) { return e.children.length
         }
 
         // 🖱️ Where the mouse points (world coords). Null when the mouse has not been used recently.
+        // ⚜️ [R8Q-449J] Duong nhaim co duoc PHEP HIENTREN khong (PC: luon; phone: khi dang nhaim).
+        //   Truoc day nguoi dung dien thoai KHBAO thay duong chi huong/marker vi
+        //   do ve gat dieu kien inputMode==='kbm'. Van khong de "duong lanh":
+        //   touch chi sang khi day joystick / keo ky nang, hoac <=0.9s sau khi tha.
+        function npaAimShown449() {
+            try {
+                if (controlState.inputMode === 'kbm') return true;
+                const sd449 = controlState.skillDrag;
+                if (sd449 && sd449.active && sd449.moved && sd449.aim) return true;
+                const jv449 = controlState.joy;
+                if (jv449 && jv449.active && Math.hypot(jv449.x, jv449.y) > 0.22) return true;
+                const la449 = controlState.lastAim;
+                return !!(la449 && (Date.now() - la449.t) <= 900);
+            } catch (e) { return false; }
+        }
+        try { window.__npaAimShown449 = npaAimShown449; } catch (e) { }
         function controlAimPoint() {
             // 🎯 while drag-aiming a skill the weapon follows the finger
             const sd = controlState.skillDrag;
@@ -12819,7 +13047,7 @@ function drawSayaBody(ctx, x, y, r, o) {
                 const _am = (typeof controlFocusBall === 'function') ? controlFocusBall() : null;
                 // 📱 a phone has no cursor: never leave a lingering aim line after a cast
                 const _ap = (gameState === 'PLAYING' && _am && !_am.isDead && !_am.isVanished
-                    && controlState.inputMode === 'kbm' && typeof controlAimPoint === 'function'
+                    && npaAimShown449() && typeof controlAimPoint === 'function'   // [R8Q-449J] mobile: da co lai duong nhaim
                     && typeof isHumanControlledBall === 'function' && isHumanControlledBall(_am))
                     ? controlAimPoint() : null;   // 🤖 bóng AI: không kẻ vạch nhắm tới chuột
                 if (_ap) {
@@ -19599,7 +19827,9 @@ const THANH_GIONG_VOICE_AUDIO = {"Ngựa sắt đã thét gươm đã mài, gi�
             const isZeroDamagePopup = /^(?:🛡️\s*|🐎\s*)?[-\u2212]\s*0(?:\.0+)?(?=$|[^0-9.])/.test(rawSrc)
                 || /(?:^|[^0-9.])(?:[-\u2212+]\s*)?0(?:\.0+)?\s*(?:DMG|DAMAGE|TRUE(?:\s+DAMAGE)?)(?=$|[^A-Z])/i.test(rawSrc)
                 || /(?:DMG|DAMAGE|TRUE(?:\s+DAMAGE)?)\s*[:·-]?\s*[-\u2212+]?\s*0(?:\.0+)?(?=$|[^0-9.])/i.test(rawSrc);
-            if (isZeroDamagePopup) return;
+            // ⚜️ [R8Q-450D] the BLOCKED / bat tu (0 mau that) duoc phep hiện, chi don
+            //   so 0 tran (round cua mau 0) moi an.
+            if (isZeroDamagePopup && !(opts && (opts.kind === 'blocked' || opts.kind === 'immortal'))) return;
 
             // Retain ONLY essential combat feedback:
             // 1. Floating damage numbers & heal numbers (e.g. "-150", "+25 HP")
@@ -19682,7 +19912,7 @@ const THANH_GIONG_VOICE_AUDIO = {"Ngựa sắt đã thét gươm đã mài, gi�
                 // Extract clean status label or damage number if combined
                 const dmgMatch = raw.match(/(-\d+\s*(?:HP|DMG)?)/i);
                 if (dmgMatch && !isDmgOrHealNum) {
-                    displayTxt = `${dmgMatch[1]} (${statusType})`;
+                    displayTxt = String(dmgMatch[1]);   // ⚜️ [R8Q-450D] chi con so; loai giu o _dotLbl450
                 } else if (!isDmgOrHealNum) {
                     displayTxt = statusType === 'ROT' ? 'ROT (14 DMG/s)' : (statusType === 'SQUISH' ? raw : statusType);
                 }
@@ -19696,6 +19926,13 @@ const THANH_GIONG_VOICE_AUDIO = {"Ngựa sắt đã thét gươm đã mài, gi�
                 }
             }
 
+            // ⚜️ [R8Q-450D] CON SO NGUYEN: moi mau that bi mat thi pho thong it nhat 1
+            //   (truoc day "0.4" hien le hoac bi loc an mat → nguoi choi thay "thieu").
+            displayTxt = displayTxt.replace(/([-+])\s*(\d+(?:\.\d+)?)/g, function (_m, _sg, _nv) {
+                const _v = parseFloat(_nv); if (!isFinite(_v)) return _m;
+                const _r = Math.ceil(_v);   // [R8Q-450F] LAM TRON LEN, khong bao gio thieu so mau that
+                return _sg + String(_v > 0 && _r < 1 ? 1 : _r);
+            });
             const isDecrement = statusType === 'SILENCE' || /REDUCED|NERF|DECREASED|ARMOR BREAK|LIFESTEAL 20%|↓/i.test(raw);
             if (statusType === 'SLOW') {
                 color = '#ec4899';
@@ -19725,6 +19962,16 @@ const THANH_GIONG_VOICE_AUDIO = {"Ngựa sắt đã thét gươm đã mài, gi�
             //   KHÔNG Math.random — hai màn sinh vị trí trùng xác định (lockstep).
             let _fanVx = 0, _fanG = 40, _fvy = -28;
             let _dotSide402 = 0;   // [R8Q-402a] -1 = hông TRÁI, +1 = hông PHẢI nạn nhân (DOT bám thân)
+            let _dotLbl450 = statusType || '';   // ⚜️ [R8Q-450D] nhan loai DOT noi bo (in ra chi con so)
+            // ⚜️ [R8Q-450E] 'POISON -9.4' → in "-9", chu "POISON" chuyen vào nhan noi bo
+            //   để gộp tổng vẫn đúng loại (POISON không nuốt BURN).
+            if (opts && opts.kind === 'dot' && /[-+]?\d/.test(displayTxt)) {
+                const _pm450 = /([-+]?\d+(?:\.\d+)?)\s*$/.exec(displayTxt);
+                if (_pm450) {
+                    const _truoc450 = String(displayTxt).slice(0, _pm450.index).replace(/[()[\]:,·]+/g, ' ').trim();
+                    if (_truoc450) { if (!_dotLbl450) _dotLbl450 = _truoc450.toUpperCase(); displayTxt = _pm450[1]; }
+                }
+            }
             let _kind = (opts && opts.kind) || null;
             if (opts && opts.color) color = opts.color;
             const _myBall = (typeof controlState !== 'undefined' && controlState && controlState.side === 'right' && typeof ballRight !== 'undefined') ? ballRight : ((typeof ballLeft !== 'undefined') ? ballLeft : null);   // [R8Q-318] bóng MÌNH (side phải → ballRight)
@@ -19758,7 +20005,9 @@ const THANH_GIONG_VOICE_AUDIO = {"Ngựa sắt đã thét gươm đã mài, gi�
                     for (let _ri = 0; _ri < floatingTexts.length; _ri++) {
                         const _ro = floatingTexts[_ri];
                         if (!_ro || _ro.kind !== 'dot' || _ro._tgtRef !== tgt || _ro.life <= 0.15 || _ro.color !== color) continue;   // 🗯️ [R8Q-391b] gộp theo _tgtRef (chữ không còn bám thân)
-                        if (_lbl402(_ro.text) !== _lblNew402) continue;   // [R8Q-402a] khác loại dot => chữ riêng
+                        // ⚜️ [R8Q-450D] gop theo NHAN NOI BO (khong con trong chu) → POISON
+                        //   khong nuot BURN, va nguoc lai.
+                        if ((_ro.dotLbl || _lbl402(_ro.text)) !== (_dotLbl450 || _lblNew402)) continue;
                         const _mo = /(\d+(?:\.\d+)?)\s*$/.exec(_ro.text);
                         const _mn = /(\d+(?:\.\d+)?)\s*$/.exec(displayTxt);
                         if (!_mo || !_mn) continue;
@@ -19828,7 +20077,8 @@ const THANH_GIONG_VOICE_AUDIO = {"Ngựa sắt đã thét gươm đã mài, gi�
                 pin: _pin402, dotSide: _dotSide402, dotPad: (tgt && tgt.radius) ? tgt.radius : 24, dotSlot: _dotSlot402,   // 🎯 [R8Q-402a] vòng 41: CHỈ DOT có pin ⇒ số đi theo đúng kẻ đang ăn dot pop: (crit && !isDecrement && (_kind === 'in' || _kind === 'out')) ? 1 : 0, onMe: !!_onMe, healMine: _hm321,   // 🟯 [R8Q-391b] tgt=null: CHỮ KHÔNG găm/bám/dây cương theo bóng (cờ hiệu ứng hồi máu healMine [R8Q-321] giữ nguyên); _tgtRef vẫn nối rolling total + nudge
                 // 💥 [R8Q-97] một đòn đã bị giáp chặn (isDecrement) thì không bao giờ là chí mạng
                 crit: !!(crit && !isDecrement),
-                    sub: (opts && opts.sub) || ''   // ⚜️ [R8Q-427] chữ loại sát thương vẽ dưới số
+                    sub: (opts && opts.sub) || '',   // ⚜️ [R8Q-427] chữ loại sát thương vẽ dưới số
+                    dotLbl: _dotLbl450   // ⚜️ [R8Q-450D] loai DOT dung de gop so, khong in ra
             });
             /* Both screens generate native floating texts locally in deterministic lockstep */
         }
@@ -27991,7 +28241,7 @@ function _syEmbedRigOrphans391(ctx) {
     try {
         window.__cyArt446 = {
             body: function (c, x, y, r, o) { return drawCaryonBody(c, x, y, r, o); },
-            pestle: function (c, pal, sw, beat) { return drawCaryonPestle(c, pal, sw, beat); },
+            pestle: function (c, pal, sw, beat, ex) { return drawCaryonPestle(c, pal, sw, beat, ex); },
             basket: function (c, pal, spin, al) { return drawCaryonBasket(c, pal, spin, al); },
             pal: function (m) { return caryonPalette(!!m); }
         };
@@ -28822,6 +29072,7 @@ function _syEmbedRigOrphans391(ctx) {
                 const back = Math.atan2(-(Number(this.vy) || 0), -(Number(this.vx) || 0));
                 const kk = Math.max(0.3, Math.min(1.6, Number(k) || 1));
                 for (let i = 0; i < (n || 1); i++) {
+                    if (particles.length > 420) break;   // [R8Q-448] chan SAT, khong vut
                     const a = back + (Math.random() - 0.5) * 1.15;
                     const s = (0.45 + Math.random() * 1.0) * kk;
                     particles.push({
@@ -28840,6 +29091,7 @@ function _syEmbedRigOrphans391(ctx) {
                 if (particles.length > 420) return;
                 const pal = caryonPalette(!!this.isCaryonMirror);
                 for (let i = 0; i < (n || 8); i++) {
+                    if (particles.length > 420) break;   // [R8Q-448] chan SAT, khong vut
                     const a = Math.random() * Math.PI * 2, s = 1.1 + Math.random() * 2.3;
                     particles.push({
                         type: 'spark', x: px, y: py, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
@@ -28858,6 +29110,7 @@ function _syEmbedRigOrphans391(ctx) {
                     const out = Math.atan2(py - this.y, px - this.x);
                     for (let k = 0; k < 5; k++) {
                         const ka = out + (k - 2) * 0.34;
+                        if (particles.length > 420) break;   // [R8Q-448]
                         particles.push({
                             type: 'spark', x: px, y: py, vx: Math.cos(ka) * (2.0 + (k % 3) * 0.8),
                             vy: Math.sin(ka) * (2.0 + (k % 3) * 0.8), life: 13 + k * 2, maxLife: 22,
@@ -28921,6 +29174,7 @@ function _syEmbedRigOrphans391(ctx) {
             const Z = this._cyZone;
             if (!Z) return false;
             if (Z.fly > 0) return false;   // [R8Q-448] hũ chưa bung ⇒ chưa có vùng
+            return Math.hypot(px - Z.x, py - Z.y) <= Z.r;
         }
         _cyCanCast() {
             if (this.isDead || this.isVanished) return false;
@@ -29194,6 +29448,12 @@ function _syEmbedRigOrphans391(ctx) {
             const _pre448 = CARYON.K4_BEAT_T[2] - U.t;
             this._cyRaise = (_pre448 > 0 && _pre448 <= CARYON.CY48_RAISE_T)
                 ? Math.min(1, 1 - _pre448 / CARYON.CY48_RAISE_T) : 0;
+            // ⚜️ [R8Q-448] luc buoc vao cua so nang chay: vet gio tren san theo goc nhip 3
+            //   → nguoi choi thay truoc 0.15s "chieu sap ket lieu", khong phai bat ngo.
+            if (this._cyRaise > 0 && !U.raised && U.beats === 2) {
+                U.raised = 1;
+                this._cyFxAdd({ k: 'wind', ang: (U.ang || 0) + 0.62 * 2, t: 0, max: CARYON.CY48_RAISE_T + 0.1, i: 2 });
+            }
             // ① vành rổ: chặn/phá đạn + ghì thân áp sát rim rồi kéo về tâm quét
             this._cyRingBlock();
             for (const v of this._cyFoeList()) {
@@ -29234,12 +29494,8 @@ function _syEmbedRigOrphans391(ctx) {
             }
         }
         _cyTickFx(dt) {
-            const a = this._cyFx;
-            if (!a || !a.length) return;
-            for (const f of a) { f.t += dt; }
-            this._cyFx = a.filter(f => f.t < (f.max || 0.3));
-            // ⚜️ [R8Q-448] nhan theo sat that: vi tri cap nhat moi khung, loai khi het
-            //   han / chet / het Ngam Vi (khong de vong "chay lac" theo than ma dich da chet).
+            // ⚜️ [R8Q-448] nhan theo sat that — phai chay CA KHI _cyFx rong (neu dat
+            //   phia sau thi vong sang/"chay lac" treo mai tren dich da chet).
             const mk = this._cyMarks;
             if (mk && mk.length) {
                 const _nowMk = caryonNow438();
@@ -29253,6 +29509,10 @@ function _syEmbedRigOrphans391(ctx) {
                     if (chet || ngamHet || m.t > (m.max || 0.6) || m.t > 6) mk.splice(i, 1);
                 }
             }
+            const a = this._cyFx;
+            if (!a || !a.length) return;
+            for (const f of a) { f.t += dt; }
+            this._cyFx = a.filter(f => f.t < (f.max || 0.3));
         }
 
         // ── não AI: chỉ dùng luật nhắm HIỆN HÀNH của sân ──
@@ -29358,6 +29618,9 @@ function _syEmbedRigOrphans391(ctx) {
         state: function () { try { return String(gameState); } catch (e) { return '?'; } },
         setState: function (s) { try { gameState = s; return String(gameState); } catch (e) { return null; } },
         parts: function () { try { return Array.isArray(particles) ? particles.length : -1; } catch (e) { return -1; } },
+        //Dan that cua tran (de gate do _cyRingBlock / _cyCutProjectiles): them/xoa 1 vat
+        addProj: function (p) { try { if (!Array.isArray(projectiles)) return -1; projectiles.push(p); return projectiles.length; } catch (e) { return -1; } },
+        delProj: function (p) { try { if (!Array.isArray(projectiles)) return -1; const i = projectiles.indexOf(p); if (i >= 0) projectiles.splice(i, 1); return projectiles.length; } catch (e) { return -1; } },
         clearParts: function () { try { if (Array.isArray(particles)) particles.length = 0; return 0; } catch (e) { return -1; } }
     };
 
@@ -75482,6 +75745,20 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                             controlTarget._gjInvertTimer = Math.max(controlTarget._gjInvertTimer || 0, GRAND_JESTER_KIT.ROULETTE_PURPLE_T);
                         }
                         try { addFloatingText(controlTarget.x, controlTarget.y - 40, 'PURPLE · CONTROLS REVERSED · 5s', '#c084fc'); } catch (e) {}
+                        // ⚜️ [R8Q-451B] TÍM phai CO KHOAN KHAC THI TRIEN: Hề nở quầng đảo chiều
+                        //   quanh minh + set & quầng tím giáng vao nan nhan. truoc day TIM chi co
+                        //   dong chu → quay xong nom nhu khong lam gi (Bậc III–IV lo ro nhat).
+                        try {
+                            const _ox1 = origin && Number.isFinite(Number(origin.x)) ? Number(origin.x) : this.x;
+                            const _oy1 = origin && Number.isFinite(Number(origin.y)) ? Number(origin.y) : this.y;
+                            const hz451 = this._gjHazards && Array.isArray(this._gjHazards.effects) ? this._gjHazards.effects : null;
+                            if (hz451) {
+                                hz451.push({ kind: 'mirage_teleport', x: _ox1, y: _oy1, radius: 124, life: 0.66, maxLife: 0.66, color: '#c084fc', phase: Math.random() * 6.283 });
+                                hz451.push({ kind: 'lightning', x: controlTarget.x, y: controlTarget.y, radius: 96, life: 0.54, maxLife: 0.54, color: '#c084fc' });
+                                hz451.push({ kind: 'explosion_small', x: controlTarget.x, y: controlTarget.y, radius: 78, life: 0.46, maxLife: 0.46, color: '#a855f7' });
+                            }
+                            if (typeof audio !== 'undefined' && audio.playExplosionAoe) audio.playExplosionAoe();
+                        } catch (e451) { }
                     }
                     // 🎡 [R8Q-302] Đảo chiều rồi tung kỹ năng ngay — mọi bậc dùng đúng nhịp
                     //    gốc: đảo5 giây (set ở trên), giữ kết quả thêm1,46 giây rồi chiêu
@@ -75852,7 +76129,10 @@ let _gjHadApplyDmg = false;   // [R8Q-326] applyDamage đã sinh số chuẩn �
                             this._gjMoveTo(ARENA_SIZE / 2, ARENA_SIZE / 2, 4.6); return;
                         }
                         // [R8Q-374] T64: boom/bài CHƯA kết thúc → ĐỨNG IM tại tâm (mọi bậc, không riêng Tier IV) — hết cảnh "lại di chuyển" giữa chừng
-                        if (this._gjRouletteBusy(c) || routeTier < 3 || (c.outcome === 'red' && !c.cardsFired)) {
+                        // ⚜️ [R8Q-451A] KET QUA DA LOCK → dung yen toi khi vong quay tat, ke ca
+                        //   TIM (khong sinh bai/bom nen _gjRouletteBusy = false → Bậc III–IV
+                        //   thoat nhanh va bo di trong 1,46s vong quay con hien trên dau).
+                        if (c.outcome || this._gjRouletteBusy(c) || routeTier < 3 || (c.outcome === 'red' && !c.cardsFired)) {
                             this.vx = 0; this.vy = 0; this._gjMoveSpeedOverride = 0; return;
                         }
                     }
@@ -107482,22 +107762,47 @@ function handleFinisherLogic(dt, rawDt) {
         //   mot so dingbat) bi thieu font -> o log. 🛡/🐎 thay bang TU ngan theo ngon ngu,
         //   con lai bo. Khong dung vao ✦ ★ ↓ (glyph an to trong Orbitron/fallback).
         function npaFxPlain445(t) {
+            // ⚔️ [R8Q-450] Emoji nao MG_ICONS CO HINH VE (🛡 khiên, ⚔ kiếm, 🔥, ⚡, 💥, 🗡,
+            //   🎯, ⚙, ⛓, ✕, ✓, 💠…) thi GIU NGUYEN: mgFloatText ve bang Path2D → sac tren
+            //   moi may, KHONG phai chu va KHONG bao gio ra o tofu. Emoji KHONG co hinh moi
+            //   bi xoá; rieng 🐎 thay bang tu ngan (MG khong co hinh ngua).
+            //   Bug cu 445: lop [🛡\uFE0F]{1,2} an ca variation-selector cua ⚔️ → ⚔ bi xoá
+            //   sach → don KIEM hien thanh tu "KHIEN/BLOCK 120" (sai loai sat thuong).
             let s = String(t == null ? '' : t);
             if (!s) return s;
-            if (/[\u{1F000}-\u{1FAFF}\u{2694}\u{2699}\u{26A0}\u{26CF}\u{26D4}\u{26F7}\u{26F9}\u{231B}\u{23F3}\u{2744}\u{2747}\u{274C}\u{274E}\u{2757}\u{2B50}\u{2764}\u{FE0F}]/u.test(s) === false) return s;
-            let sh = 'DEF', ch = 'CRG';
+            const RX_ANY450 = /[\u{1F000}-\u{1FAFF}\u{2300}-\u{23FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/u;
+            if (!RX_ANY450.test(s)) return s;
+            let crg = 'CRG';
             try {
                 if (typeof npaUI405 === 'function') {
-                    const a = npaUI405('fx_shield'), b = npaUI405('fx_charge');
-                    if (a && a !== 'fx_shield') sh = a;
-                    if (b && b !== 'fx_charge') ch = b;
+                    const b = npaUI405('fx_charge');
+                    if (b && b !== 'fx_charge') crg = b;
                 }
             } catch (e) { }
-            s = s.replace(/[\u{1F6E1}\uFE0F]{1,2}/gu, ' ' + sh + ' ')
-                 .replace(/\u{1F3E1}/gu, ' ' + sh + ' ')
-                 .replace(/\u{1F40E}/gu, ' ' + ch + ' ');
-            s = s.replace(/[\u{1F000}-\u{1FAFF}\u{2694}\u{2699}\u{26A0}\u{26CF}\u{26D4}\u{26F7}\u{26F9}\u{231B}\u{23F3}\u{2744}\u{2747}\u{274C}\u{274E}\u{2757}\u{2B50}\u{2764}\u{FE0F}]/gu, ' ');
-            return s.replace(/\s{2,}/g, ' ').replace(/\s+([!,.;:])/g, '$1').trim();
+            const mgOf = (typeof window !== 'undefined' && typeof window.mgIconName === 'function') ? window.mgIconName : null;
+            // ky tu trong vung emoji nhung la KY TU TY HOC cua game: ✦ sat thuong chuan,
+            //   ★ / ☆ sao, ↓ mui ten — KHONG duoc cham vao.
+            const AN_TOAN450 = { '\u2726': 1, '\u2605': 1, '\u2606': 1, '\u2193': 1, '\u2191': 1, '\u2192': 1, '\u2190': 1 };
+            let out = '', i = 0;
+            while (i < s.length) {
+                const cp = s.codePointAt(i);
+                const ch = String.fromCodePoint(cp);
+                if (cp === 0xFE0F) { i += 1; continue; }
+                const vung = cp >= 0x1F000 && cp <= 0x1FAFF
+                    || cp >= 0x2300 && cp <= 0x23FF
+                    || cp >= 0x2600 && cp <= 0x27BF
+                    || cp >= 0x2B00 && cp <= 0x2BFF;
+                if (vung && !AN_TOAN450[ch]) {
+                    if (cp === 0x1F40E) out += ' ' + crg + ' ';                 // 🐎 → tu
+                    else if (cp === 0x26E8) out += '\u{1F6E1}';                 // ⛨ → khiên MG
+                    else { let giu = false; try { giu = !!(mgOf && mgOf(ch)); } catch (e) { } if (giu) out += ch; }
+                    i += ch.length;
+                    if (s.charCodeAt(i) === 0xFE0F) i += 1;                     // VS16 cua no: an theo
+                    continue;
+                }
+                out += ch; i += ch.length;
+            }
+            return out.replace(/\s{2,}/g, ' ').replace(/\s+([!,.;:])/g, '$1').trim();
         }
         try { window.npaFxPlain445 = npaFxPlain445; } catch (e) { }
         function drawFloatingTexts(ctx) {
@@ -107677,7 +107982,10 @@ function handleFinisherLogic(dt, rawDt) {
                 //   du biet; chi bat lai neu window.NPA_DMG_TAG445 === true.
                 // [R8Q-445g] so CUA MINH (do minh gay ra / minh hoc) KHONG kem chu loai
                 //   sat thuong; don DICh gay cho minh van ghi ro. Flag = true => hien het.
-                if (ft.sub && (window.NPA_DMG_TAG445 === true || ft.byMe === false)) {
+                // ⚜️ [R8Q-450C] mac dinh KHONG ve chu ten loai sat thuong duoi con so:
+                //   chinh con so + dau (✦ sat thuong chuan, ! chi mang, ↓ + icon khiên)
+                //   da du de doc. window.NPA_DMG_TAG445 = true de bat lai ca hai ben.
+                if (ft.sub && window.NPA_DMG_TAG445 === true) {
                     const _sb427 = String(ft.sub).trim();
                     if (_sb427) {
                         ctx.save();
@@ -114948,6 +115256,10 @@ function handleFinisherLogic(dt, rawDt) {
 
 const NPA_BP33 = {
     marker: 'R8Q-401s',
+    // ⚜️ [R8Q-450A] CONG MO MUA KE TIEP. false = game DUNG TU SANG MUA: mua khai
+    //   bao sau (BP2) bi an hoan toan, mua dang chay van la mua hien tai du qua
+    //   endsAt, khong reset BP EXP. Do true khi noi dung mua moi da san sang.
+    openNext: false,
     stepDays: 90,            // sang mùa khi chưa khai báo mùa mới (đổi bằng NPA_BP33.seasons)
     cap: 12,                 // số huy hiệu hiển thị nhiều nhất trong modal
     seasons: [
@@ -115070,9 +115382,18 @@ function bp33Slots33(now) {
     const pending445 = [];   // [R8Q-445] mua da khai bao nhung chua toi startsAt
     const push = function (id, endsAt, theme, startsAt) {
         if (!id) return;
+        // ⚜️ [R8Q-450G] openNext = CỔNG MÙA KẾ TIẾP. Chưa bật thì MỌI mùa sau mùa đầu
+        //   (BP2, BP3…) bị ẩn HOÀN TOÀN — ke ca khi đồng hồ hom nay da vuot startsAt
+        //   cua no (ban cu coi "qua 01/01 la tu sang BP2", sai: phai CO khai bao).
+        //   Mua dau (BP1) luon luon duoc giu → BP1 chay mo, khong con trang.
+        if (NPA_BP33.openNext !== true && out.length) return;
         if (startsAt) {
             const s445 = new Date(startsAt);
-            if (isFinite(s445.getTime()) && t.getTime() < s445.getTime()) { pending445.push({ id: id, startMs: s445.getTime() }); return; }
+            if (isFinite(s445.getTime()) && t.getTime() < s445.getTime()) {
+                // ⚜️ [R8Q-450A] chua bat cong thi KHONG dem ngay mo cua cua mua sau
+                if (NPA_BP33.openNext === true) pending445.push({ id: id, startMs: s445.getTime() });
+                return;
+            }
         }
         const e = endsAt ? new Date(endsAt) : null;
         const fin = e && isFinite(e.getTime());
@@ -115088,7 +115409,8 @@ function bp33Slots33(now) {
     // Nếu mọi mùa khai báo đều đã hết hạn => tự suy ra mùa kế tiếp (stepDays) để trò tự sang
     // mùa mà không phải sửa mã: BP1 khép lại, BP2 hiện ra, BP1 nằm trong lịch sử.
     // [R8Q-445] da khai bao mua ke tiep thi khong tu sinh (hong hop BP2 som)
-    if (out.length && out[out.length - 1].over && !pending445.length) {
+    // ⚜️ [R8Q-450A] + cong openNext: khi chua mo mua thi BP1 chay vo han, khong hong BP2
+    if (NPA_BP33.openNext === true && out.length && out[out.length - 1].over && !pending445.length) {
         const prev = out[out.length - 1];
         const step = Math.max(1, Number(NPA_BP33.stepDays) || 90);
         const base = prev.endsMs || t.getTime();
@@ -115230,6 +115552,23 @@ function bp33Sync33(now) {
             try { if (typeof savePlayerData === 'function') savePlayerData(); } catch (e) { }
         }
     }
+    // ⚜️ [R8Q-450A] MOI DA CUA chua mo (openNext=false) ma save ghi st.cur = mua sau
+    //   (do ban cu tu roll sang BP2 sau 30/12) → keo ve mua dang chay THAT: KHONG reset
+    //   BP EXP (lan quay lui khong duoc nop cua), va xoa vet lich su gia do lan roll sai
+    //   de lai: hist[mua-hien-tai].done=true + st.prev.
+    try {
+        if (NPA_BP33.openNext !== true && st.cur && st.cur !== cur.id) {
+            const _slA450 = bp33Slots33();
+            let _trongA450 = false;
+            for (let iA450 = 0; iA450 < _slA450.length; iA450++) { if (_slA450[iA450].id === st.cur) { _trongA450 = true; break; } }
+            if (!_trongA450) {
+                const _badA450 = st.cur;   // [R8Q-450H] vet mua ma trong save
+                if (st.hist) { delete st.hist[cur.id]; delete st.hist[_badA450]; }
+                st.prev = null; st.cur = cur.id; st.rolledAt = 0;
+                try { if (typeof savePlayerData === 'function') savePlayerData(); } catch (e) { }
+            }
+        }
+    } catch (eA450) { }
     // KHÔNG được quay lùi mùa: dữ liệu lưu của tài khoản có thể đến từ bản khai báo mùa dài hơn
     // (vd BP3) ⇒ nếu suy ra được mùa cũ hơn thì giữ nguyên mùa đang chạy, không reset EXP.
     if (st.cur && bp33IdxFromId33(cur.id) <= bp33IdxFromId33(st.cur) && cur.id !== st.cur) {
@@ -115237,6 +115576,10 @@ function bp33Sync33(now) {
         cur = { id: st.cur, idx: k, endsAt: null, endsMs: 0, over: false, theme: (NPA_BP33.themeOrder[k % NPA_BP33.themeOrder.length]) };
     }
     if (!st.cur) st.cur = cur.id;
+    // ⚜️ [R8Q-450A2] st.prev chi chinh st.cur = trang thai vo nghia (vet cua lan roll
+    //   som o ban cu) → xoá, neu khong bang lich su mua hoi "da choi" noi BP1 ket thuc
+    //   trong khi BP1 van dang chay.
+    if (st.prev && st.prev === st.cur) st.prev = null;
     let rolled = false;
     if (cur.id !== st.cur) {
         const rec = st.hist[st.cur] || {};
@@ -120480,6 +120823,8 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
         }
         // [R8Q-444k] Chen bieu tuong ve tay vao CHA cua nhan data-i18n (apI18n ghi textContent
         //   cua chinh nhan nen icon nam ngoai nhan moi ton tai sau khi doi ngon ngu).
+        // ⚜️ [R8Q-449] nhung the KHONG the chua con noi ben trong → glyph bat buoc ngoai canh
+        const HD449_VOID = /^(INPUT|IMG|BR|HR|CANVAS|SOURCE|TRACK|AREA|BASE|COL|EMBED|META|PARAM|WBR|OPTION|OPTGROUP)$/;
         function hdIcons444(root) {
             let list = [];
             try { list = (root || document).querySelectorAll('[data-ico444]'); } catch (e) { return 0; }
@@ -120494,8 +120839,21 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
                     // Mot nhan = mot icon: lay dung icon dung LIEN TRUOC nhan (khong dung chung
                     //   voi nhan khac cung cha, neu khong cac tieu de trong cung hang bi mat icon).
                     let box = null;
-                    const pv = el.previousElementSibling;
-                    if (pv && pv.classList && pv.classList.contains('hd-ico444')) box = pv;
+                    // ⚜️ [R8Q-449] glyph phai nam BEN TRONG nhan. Kieu cu (lam anh em truC nhan)
+                    //   bien no thanh O THU NHA trong grid/flex → roi bo cuc, va SOT LAI
+                    //   "dau +" khi nhan bi .hidden.
+                    const fc449 = el.firstElementChild;
+                    if (fc449 && fc449.classList && fc449.classList.contains('hd-ico444')) box = fc449;
+                    if (!box) {
+                        const pv = el.previousElementSibling;
+                        if (pv && pv.classList && pv.classList.contains('hd-ico444')) {
+                            // glyph cu dang ngoai canh → DOI CHO vao trong (giu nguyen svg)
+                            if (pv.__hd446own446 === el && !HD449_VOID.test(el.tagName) && el.namespaceURI !== 'http://www.w3.org/2000/svg') {
+                                try { el.insertBefore(pv, el.firstChild); } catch (e) { }
+                            }
+                            box = pv;
+                        }
+                    }
                     if (box && box.firstChild && el.__hd444 === gid) continue;
                     // ⚜️ [R8Q-446d] TRUNG TEN TRONG CUNG MOT THE CHA => KHONG chen nua.
                     //   Hang cai dat co nhan mo ta + nut moi nam chung mot <div>, neu
@@ -120506,9 +120864,19 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
                             // a) ngay trong nhan: emoji da dc thay bang glyph cung ten
                             if (el.querySelector('.hd-ico444[data-ico444g="' + gid + '"]')) duong446 = true;
                             // b) cung the cha, glyph cua NHAN KHAC
-                            const kk = host.querySelectorAll(':scope > .hd-ico444[data-ico444g="' + gid + '"]');
-                            for (const k446 of kk) {
-                                if (k446.__hd446own446 && k446.__hd446own446 !== el) { duong446 = true; break; }
+                            // ⚜️ [R8Q-449] glyph hien nam BEN TRONG nhan nen `:scope >`
+                            //   khong con tim thay gi -> phai qua con trai cua host.
+                            const kk449 = host.children || [];
+                            for (let q449 = 0; q449 < kk449.length; q449++) {
+                                const c449 = kk449[q449];
+                                if (c449 === el) continue;
+                                let gq = null;
+                                if (c449.classList && c449.classList.contains('hd-ico444') && c449.getAttribute('data-ico444g') === gid) gq = c449;
+                                else { try { gq = c449.querySelector(':scope > .hd-ico444[data-ico444g="' + gid + '"]'); } catch (e) { } }
+                                if (!gq || gq === el) continue;
+                                const own = gq.__hd446own446;
+                                if (!own || own === el) continue;   // glyph emoji / cua chinh nhan nay
+                                duong446 = true; break;
                             }
                         } catch (e) { }
                         if (duong446) continue;
@@ -120517,7 +120885,13 @@ try { hud36InitV(); } catch (e36i) { try { console.warn('[R8Q-401w] init', e36i)
                         box = document.createElement('span');
                         box.className = 'hd-ico444';
                         box.setAttribute('aria-hidden', 'true');
-                        try { host.insertBefore(box, el); } catch (e) { continue; }
+                        try {
+                            // ⚜️ [R8Q-449] VAO TRONG nhan de glyph chung so phan voi nhan:
+                            //   nhan an → glyph an; grid/flex khong tinh no nhu o rieng.
+                            if (!HD449_VOID.test(el.tagName) && el.namespaceURI !== 'http://www.w3.org/2000/svg')
+                                el.insertBefore(box, el.firstChild || null);
+                            else host.insertBefore(box, el);
+                        } catch (e) { continue; }
                     }
                     box.innerHTML = hdIconSvg444(gid);
                     box.setAttribute('data-ico444g', gid);   // [R8Q-446g]
@@ -154866,6 +155240,28 @@ const tier = typeof getEloTierInfo === 'function' ? getEloTierInfo(elo) : { labe
                 //   Nay lay MOC THEO DA KIEN: mua dang hoat dong (bp33Current33) + ngay mo cua
                 //   cua mua ke tiep (pendingNext445) => hom nay (31/12) hien BP1 da ket thuc va
                 //   dem nguoc toi BP2, khong bao gio ghi BP2 nhu dang hoat dong.
+                try {
+                    if (!window.NPA_BP_WAIT_450) window.NPA_BP_WAIT_450 = {
+                        vi: 'Mùa đã kết thúc — chờ mùa mới', en: 'Season over — waiting for the next season',
+                        ja: 'シーズン終了 — 次シーズン準備中', ko: '시즌 종료 — 다음 시즌 준비 중',
+                        zh: '赛季已结束 — 等待新赛季', es: 'Temporada terminada — esperando la nueva',
+                        fr: 'Saison terminée — en attente de la suivante', de: 'Saison beendet — neue Saison folgt',
+                        pt: 'Temporada encerrada — aguardando a próxima', ru: 'Сезон завершён — ждём новый сезон',
+                        th: 'จบฤดูกาลแล้ว — รอฤดูกาลใหม่', id: 'Musim berakhir — menunggu musim baru',
+                        ar: 'انتهى الموسم — بانتظار الموسم الجديد'
+                    };
+                } catch (e450) { }
+                try {
+                    if (!window.NPA_BP_EXP_450) window.NPA_BP_EXP_450 = {
+                        vi: 'Hết hạn {date} (còn {d} ngày)', en: 'Expires {date} ({d}d left)',
+                        ja: '{date}まで（残り{d}日）', ko: '{date}까지 ({d}일 남음)',
+                        zh: '{date} 到期（剩 {d} 天）', es: 'Expira {date} (quedan {d} d)',
+                        fr: 'Expire le {date} ({d} j restants)', de: 'Endet {date} ({d} T verbleibend)',
+                        pt: 'Expira {date} (faltam {d} d)', ru: 'Действует до {date} (осталось {d} дн.)',
+                        th: 'หมดเขต {date} (เหลือ {d} วัน)', id: 'Kedaluwarsa {date} (sisa {d} hari)',
+                        ar: 'ينتهي {date} (بقي {d} يوم)'
+                    };
+                } catch (e450b) { }
                 let expDate = new Date('2026-12-30T23:59:59');
                 let _nx445 = null, _offS445 = false;
                 try {
@@ -154880,6 +155276,9 @@ const tier = typeof getEloTierInfo === 'function' ? getEloTierInfo(elo) : { labe
                     }
                     _offS445 = !!(_nx445 && _nx445.startMs && Date.now() >= expDate.getTime());
                 } catch (e445) { }
+                // ⚜️ [R8Q-450A] het han MA chua mo mua ke tiep => "cho mua moi", khong dem BP2
+                const _wait450 = !_offS445 && (Date.now() >= expDate.getTime());
+                const _waitTxt450 = (window.NPA_BP_WAIT_450 || {});
                 const daysLeft = _offS445
                     ? Math.max(0, Math.ceil((_nx445.startMs - Date.now()) / 86400000))
                     : Math.max(0, Math.ceil((expDate - new Date()) / 86400000));
@@ -154889,7 +155288,21 @@ const tier = typeof getEloTierInfo === 'function' ? getEloTierInfo(elo) : { labe
                 if (_badg445) _badg445.textContent = _offS445
                     ? String(bpDict.bpOffSeasonFmt || 'Current season is over — {next} opens in {d}d')
                         .replace('{next}', String((_nx445 && _nx445.id) || 'BP2')).replace('{d}', daysLeft)
-                    : String(bpDict.bpExpiryFmt || 'Expires in {d}d').replace('{d}', daysLeft);
+                    : _wait450
+                        ? String(_waitTxt450[(typeof playerData !== 'undefined' && playerData && playerData.lang) || 'vi'] || _waitTxt450.vi || 'Season over — waiting for the next season')
+                        : (function () {
+                            // ⚜️ [R8Q-450I] chi dung template cu khi ngay het DUNG LA 30/12/2026 (BP1).
+                            //   Mua khac → in ngay THAT cua mua do, dich theo tieng, khong "Dec 30" gia.
+                            const _fmt450 = String(bpDict.bpExpiryFmt || 'Expires in {d}d');
+                            const _lg450 = (typeof playerData !== 'undefined' && playerData && playerData.lang) || 'vi';
+                            const _la450 = !!(expDate && expDate.getFullYear() === 2026 && expDate.getMonth() === 11 && expDate.getDate() === 30);
+                            if (_la450 || !expDate || !isFinite(expDate.getTime())) return _fmt450.replace('{d}', daysLeft);
+                            let _dd450 = '';
+                            try { _dd450 = new Intl.DateTimeFormat(String(_lg450).replace('_', '-'), { day: '2-digit', month: 'short', year: 'numeric' }).format(expDate); }
+                            catch (eI450) { _dd450 = (expDate.getMonth() + 1) + '/' + expDate.getDate() + '/' + expDate.getFullYear(); }
+                            const _tb450 = (window.NPA_BP_EXP_450 || {})[_lg450] || (window.NPA_BP_EXP_450 || {}).en || 'Expires {date} ({d}d left)';
+                            return String(_tb450).replace('{date}', _dd450).replace('{d}', daysLeft);
+                        })();
                 try {
                     const _bdg445 = document.getElementById('bpHistBadge33');
                     if (_bdg445 && typeof bp33RenderBanner33 === 'function') bp33RenderBanner33();
@@ -157446,5 +157859,5 @@ html.npa-hud36-edit:not(.npa-hud36-live) #controlSkillBar, html.npa-hud36-edit:n
         <button type="button" class="sk-slot" data-slot="3" aria-label="skill 4"><span class="sk-icon">✨</span><span class="sk-sweep"></span><span class="sk-cd"></span><span class="sk-key">F</span></button>
         <button type="button" class="sk-slot" data-slot="4" aria-label="skill 5"><span class="sk-icon">🌟</span><span class="sk-sweep"></span><span class="sk-cd"></span><span class="sk-key">G</span></button>
     </div><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a7279db4e8c68630',t:'MTc5ODcwMjYxNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a7279db4e8c68630',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a72da0307bb592c3',t:'MTc5ODc2NTYzMg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a72da0307bb592c3',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
