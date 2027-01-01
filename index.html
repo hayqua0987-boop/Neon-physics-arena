@@ -26210,17 +26210,23 @@ const THANH_GIONG_VOICE_AUDIO = {"Ngựa sắt đã thét gươm đã mài, gi�
                             : 6.0 * moveSpeedMultiplier;
                         const _wantVX = _ctrlVec.x * _cs, _wantVY = _ctrlVec.y * _cs;
                         if ((this._gjSlipperyTimer || 0) > 0) {
-                            // 🍅 [R8Q-308d] Màng sốt (bốn tính chất vật lý cốt lõi):
-                            //    η_grip = 0.20 khi màng đầy, hồi TUYẾN TÍNH về 1.00 trong 0.75s dư;
-                            //    [R8Q-326] lực đẩy ×0.42 MỌI lúc (kể cả đang di chuyển) — chất sốt bám
-                            //    chặt: −58% lực đẩy, lái yếu → trượt & khó di chuyển hơn;
-                            //    trần trượt nâng còn ×1.28 tốc độ gốc khi màng đầy.
+                            // 🍅 [R8Q-308d] Màng sốt — [R8Q-452] sửa thành BĂNG, không còn BÙN.
+                            //    Tách vận tốc theo hướng đang bấm:
+                            //    • DỌC hướng bấm: gia tốc lên ĐỦ tốc như sàn (bỏ −58% lực đẩy
+                            //      của [R8Q-326] — trơn thì phải nhanh, cái mất là LÁI).
+                            //    • VUÔNG GÓC hướng bấm: chỉ triệt _lat = 0.30 → 0.036 khi màng đầy
+                            //      (hồi tuyến tính trong 0,75s dư) → quán tính cũ còn ~0,45s,
+                            //      bẻ hướng thành CUNG RỘNG và bóng trượt qua chỗ định dừng.
+                            //    Trần trượt vẫn ×1.28 tốc độ gốc khi màng đầy.
                             const _coat = Math.min(1, (this._gjSlipperyTimer || 0) / 0.75);
-                            const _steer = 0.20 + 0.80 * (1 - _coat);
-                            const _launch = 0.42 + 0.58 * (1 - _coat);   // [R8Q-326] sốt bám MỌI lúc — kể cả khi đang di chuyển (khó di chuyển hơn)
-                            const _steerEff = _steer * _launch;
-                            this.vx = (this.vx || 0) * (1 - _steerEff) + _wantVX * _steerEff;
-                            this.vy = (this.vy || 0) * (1 - _steerEff) + _wantVY * _steerEff;
+                            const _wm = Math.hypot(_wantVX, _wantVY);
+                            const _uxA = _wm > 1e-6 ? _wantVX / _wm : 0, _uyA = _wm > 1e-6 ? _wantVY / _wm : 0;
+                            const _alon = (this.vx || 0) * _uxA + (this.vy || 0) * _uyA;
+                            const _perpX = (this.vx || 0) - _alon * _uxA, _perpY = (this.vy || 0) - _alon * _uyA;
+                            const _lat = 0.30 - 0.264 * _coat, _fwd = 0.30;
+                            const _alon2 = _alon + (_wm - _alon) * _fwd;
+                            this.vx = _alon2 * _uxA + _perpX * (1 - _lat);
+                            this.vy = _alon2 * _uyA + _perpY * (1 - _lat);
                             const _slipCap = _cs * (1 + 0.28 * _coat), _slipSp = Math.hypot(this.vx, this.vy);
                             if (_slipSp > _slipCap) { this.vx *= _slipCap / _slipSp; this.vy *= _slipCap / _slipSp; }
                         } else { this.vx = _wantVX; this.vy = _wantVY; }
@@ -157858,6 +157864,6 @@ html.npa-hud36-edit:not(.npa-hud36-live) #controlSkillBar, html.npa-hud36-edit:n
         <button type="button" class="sk-slot" data-slot="2" aria-label="skill 3"><span class="sk-icon">💨</span><span class="sk-sweep"></span><span class="sk-cd"></span><span class="sk-key">R</span></button>
         <button type="button" class="sk-slot" data-slot="3" aria-label="skill 4"><span class="sk-icon">✨</span><span class="sk-sweep"></span><span class="sk-cd"></span><span class="sk-key">F</span></button>
         <button type="button" class="sk-slot" data-slot="4" aria-label="skill 5"><span class="sk-icon">🌟</span><span class="sk-sweep"></span><span class="sk-cd"></span><span class="sk-key">G</span></button>
-    </div><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a72da0307bb592c3',t:'MTc5ODc2NTYzMg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a72da0307bb592c3',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+    </div><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a72e0f92c86aa07d',t:'MTc5ODc3MDE5NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a72e0f92c86aa07d',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
 </html>
